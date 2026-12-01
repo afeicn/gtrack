@@ -8,6 +8,41 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="horizontal"
+        android:background="#B0000000"
+        android:padding="6dp">
+
+        <TextView
+            android:id="@+id/tvUser"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:layout_gravity="center_vertical"
+            android:text="" />
+
+        <Button android:id="@+id/btnBasemap" style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="底图" />
+
+        <Button android:id="@+id/btnKey" style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="天地图" />
+
+        <Button android:id="@+id/btnTrack" style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="开始轨迹" />
+
+        <Button android:id="@+id/btnLogout" style="@style/Widget.AppCompat.Button.Small"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="退出" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/coordPanel"
         android:layout_width="wrap_content"
