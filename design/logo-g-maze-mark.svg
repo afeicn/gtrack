@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="Gtrack four-ring maze G mark">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="#4B8036" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 71.619 68.784 A 23 23 0 1 1 71.619 39.216" fill="none" stroke="#4B8036" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 65.491 63.642 A 15 15 0 1 1 65.491 44.358" fill="none" stroke="#4B8036" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5" fill="none" stroke="#4B8036" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 54 H 82.8" fill="none" stroke="#4B8036" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="82.8" cy="54" r="2.5" fill="#6DB342"/>
+</svg>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Gtrack · 同心迷宫 G 标志</title>
+<style>
+:root{--forest:#4B8036;--leaf:#6DB342;--amber:#F2B137;--paper:#FFFEFA;--ink:#17201D;--warm:#F5F4EF;--line:#E0E1D9;--muted:#69736B;--display:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--warm);color:var(--ink);font-family:var(--display);-webkit-font-smoothing:antialiased}
+.page{width:min(1240px,100%);margin:0 auto;padding:48px 28px 68px}
+.eyebrow{margin:0 0 12px;color:#456543;font:700 10px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.16em}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:end;padding-bottom:26px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(38px,5.4vw,58px);line-height:1.02;letter-spacing:-.065em;font-weight:720}
+h1 span{color:var(--forest)}
+.intro{max-width:510px;margin:0;color:#4F5B52;font-size:13px;line-height:1.8}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
+.chips span{padding:6px 9px;border:1px solid #DADDD4;border-radius:999px;background:rgba(255,254,250,.85);color:#425248;font-size:10px;font-weight:650}
+section{padding-top:30px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:15px}
+h2{margin:0;font-size:22px;letter-spacing:-.045em}
+.section-head p{max-width:520px;margin:0;color:var(--muted);font-size:11px;line-height:1.7;text-align:right}
+.matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.variant{min-width:0;padding:16px;border:1px solid #DDDFD7;border-radius:20px;background:var(--paper);box-shadow:0 5px 16px rgba(23,32,29,.035)}
+.variant.recommended{border-color:#93AE85;box-shadow:0 7px 22px rgba(50,85,44,.105)}
+.variant-head{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.index{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:11px;background:#263C2E;color:white;font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace}
+.variant-title{min-width:0}
+.variant-title h3{margin:0;font-size:14px;line-height:1.25;letter-spacing:-.025em;font-weight:720}
+.variant-title p{margin:3px 0 0;color:var(--muted);font-size:9px;line-height:1.4}
+.pick{margin-left:auto;padding:5px 8px;border-radius:999px;background:#E8F1E2;color:#31562E;font-size:9px;font-weight:750;white-space:nowrap}
+.samples{display:grid;grid-template-columns:1fr 1fr .72fr;gap:8px}
+.sample{display:flex;min-width:0;min-height:138px;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid rgba(23,32,29,.055);border-radius:15px}
+.sample.light{background:var(--paper);color:var(--forest)}
+.sample.dark{background:var(--ink);color:var(--paper);border-color:#2A3630}
+.sample>span{color:#707A72;font-size:8px;font-weight:650;white-space:nowrap}
+.sample.dark>span{color:#CDD3CB}
+.large-mark{display:block;width:112px;height:112px;max-width:100%;color:inherit;overflow:visible}
+.mini-sample{background:#F3F4EE}
+.mini-stage{display:grid;place-items:center;width:58px;height:58px;border:1px solid #E2E5DD;border-radius:16px;background:#E9EEE5}
+.mini-mark{display:block;width:36px;height:36px;color:var(--forest)}
+.recommend{display:grid;grid-template-columns:minmax(0,.9fr) minmax(380px,1.1fr);align-items:center;gap:25px;padding:22px;border:1px solid #D4DCD0;border-radius:22px;background:#F0F4EC}
+.recommend-copy h3{margin:0 0 8px;font-size:20px;letter-spacing:-.045em}
+.recommend-copy p:not(.eyebrow){max-width:570px;margin:0;color:#4E5B51;font-size:11px;line-height:1.8}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.specs span{padding:5px 8px;border:1px solid #D9E1D4;border-radius:999px;background:#FAFBF8;color:#425245;font-size:9px;font-weight:650}
+.lockups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lockup{display:flex;min-width:0;min-height:110px;align-items:center;justify-content:center;padding:12px;border:1px solid rgba(23,32,29,.08);border-radius:16px}
+.lockup.light{background:var(--paper);color:var(--ink)}
+.lockup.dark{background:var(--ink);color:var(--paper);border-color:#2B3731}
+.lockup svg{display:block;width:100%;max-width:310px;height:auto;color:inherit}
+.lockup text{fill:currentColor;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:600;letter-spacing:-1.5px}
+.caption{grid-column:1/-1;margin:-1px 0 0;color:#68736A;font-size:9px;text-align:center}
+.palette{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.swatch{display:inline-flex;align-items:center;gap:5px;padding:4px 7px 4px 4px;border:1px solid #DFE1DA;border-radius:999px;background:white;color:#59645B;font:8px ui-monospace,SFMono-Regular,Consolas,monospace}
+.swatch i{width:12px;height:12px;border:1px solid rgba(0,0,0,.12);border-radius:50%}
+.note{margin:11px 1px 0;color:#737C74;font-size:9px;line-height:1.65}
+.symbol-library{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:760px){.page{padding:32px 16px 46px}.hero{grid-template-columns:1fr;gap:15px}.section-head{display:block}.section-head p{margin-top:6px;text-align:left}.matrix{grid-template-columns:1fr}.recommend{grid-template-columns:1fr;gap:17px}}
+@media(max-width:420px){.variant{padding:12px}.samples{grid-template-columns:1fr 1fr .65fr;gap:5px}.sample{min-height:120px}.large-mark{width:96px;height:96px}.sample>span{font-size:7px}.pick{font-size:8px;padding:4px 6px}.lockups{grid-template-columns:1fr}.caption{grid-column:auto}}
+</style>
+</head>
+<body>
+<svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><symbol id="v1" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 68.555 66.213 A 19 19 0 1 1 68.555 41.787" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5 Q 62.162 54 64.362 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+</symbol>
+<symbol id="v2" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 68.555 66.213 A 19 19 0 1 1 68.555 41.787" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="77.747" cy="34.074" r="2.2" fill="#6DB342"/>
+</symbol>
+<symbol id="v3" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 71.619 68.784 A 23 23 0 1 1 71.619 39.216" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 65.491 63.642 A 15 15 0 1 1 65.491 44.358" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5 Q 62.162 54 64.362 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<circle cx="82.8" cy="54" r="2.5" fill="#6DB342"/>
+</symbol>
+<symbol id="v4" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 71.619 68.784 A 23 23 0 1 1 71.619 39.216" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 65.491 63.642 A 15 15 0 1 1 65.491 44.358" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+<circle cx="82.8" cy="54" r="2.5" fill="#6DB342"/>
+</symbol>
+<symbol id="v5" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 71.619 68.784 A 23 23 0 1 1 71.619 39.216" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 65.491 63.642 A 15 15 0 1 1 65.491 44.358" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5 Q 62.162 54 64.362 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 28.3 36.665 A 31 31 0 0 1 35.779 28.92" fill="none" stroke="#6DB342" stroke-width="2.8" stroke-linecap="butt"/>
+</symbol>
+<symbol id="v6" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 73.151 70.07 A 25 25 0 1 1 73.151 37.93" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 68.555 66.213 A 19 19 0 1 1 68.555 41.787" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 63.959 62.356 A 13 13 0 1 1 63.959 45.644" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt" stroke-linejoin="miter"/>
+<path d="M 61 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="butt"/>
+<circle cx="82.8" cy="54" r="2.5" fill="#F2B137"/>
+</symbol>
+<symbol id="v7" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 73.151 70.07 A 25 25 0 1 1 73.151 37.93" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 68.555 66.213 A 19 19 0 1 1 68.555 41.787" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 63.959 62.356 A 13 13 0 1 1 63.959 45.644" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5 Q 62.162 54 64.362 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+<symbol id="v8" viewBox="0 0 108 108">
+<path d="M 77.747 73.926 A 31 31 0 1 1 77.747 34.074" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 73.151 70.07 A 25 25 0 1 1 73.151 37.93" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 68.555 66.213 A 19 19 0 1 1 68.555 41.787" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 63.959 62.356 A 13 13 0 1 1 63.959 45.644" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 59.362 58.5 A 7 7 0 1 1 59.362 49.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 54 H 82.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M 48.197 50.086 A 7 7 0 0 1 49.886 48.337" fill="none" stroke="#6DB342" stroke-width="2.8" stroke-linecap="butt"/>
+</symbol></defs></svg>
+<main class="page">
+<header class="hero">
+ <div><p class="eyebrow">GTRACK / FIELD MAPPING / IDENTITY</p><h1><span>Gtrack</span><br>同心迷宫 G</h1><div class="chips"><span>外业采集</span><span>轨迹记录</span><span>地形地图</span><span>林草行业</span></div></div>
+ <p class="intro">把等高线的环形感收束成一个可辨认的大写 G：多条同心圆弧共享圆心和开口角度，断口围出迷宫式通道，横杠明确字母结构。下方逐项比较弧段数量、端点和点缀，并用 36 px 实际尺寸检查外业场景的识读。</p>
+</header>
+<section aria-labelledby="matrix-title"><div class="section-head"><h2 id="matrix-title">8 个结构变体</h2><p>每个方案同步展示奶白底主色、深墨底奶白反白，以及 36 px 小图标。所有环线由精确圆弧组成，圆心一致、环间距等分、断口角度统一为 80°。</p></div>
+<div class="matrix"><article class="variant">
+  <header class="variant-head"><span class="index">01</span><div class="variant-title"><h3>三环 · 直切 · 内环延展</h3><p>3 条同心圆弧 · 无点缀</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的三环 · 直切 · 内环延展"><use href="#v1"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白三环 · 直切 · 内环延展"><use href="#v1"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="三环 · 直切 · 内环延展，36 像素小尺寸"><use href="#v1"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">02</span><div class="variant-title"><h3>三环 · 圆头 · 独立短线</h3><p>3 条同心圆弧 · 上侧端点亮绿</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的三环 · 圆头 · 独立短线"><use href="#v2"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白三环 · 圆头 · 独立短线"><use href="#v2"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="三环 · 圆头 · 独立短线，36 像素小尺寸"><use href="#v2"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">03</span><div class="variant-title"><h3>四环 · 直切 · 内环延展</h3><p>4 条同心圆弧 · 横杠端点亮绿</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的四环 · 直切 · 内环延展"><use href="#v3"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白四环 · 直切 · 内环延展"><use href="#v3"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="四环 · 直切 · 内环延展，36 像素小尺寸"><use href="#v3"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant recommended">
+  <header class="variant-head"><span class="index">04</span><div class="variant-title"><h3>四环 · 圆头 · 独立短线</h3><p>4 条同心圆弧 · 横杠端点亮绿 · 推荐</p></div><span class="pick">优先推荐</span></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的四环 · 圆头 · 独立短线"><use href="#v4"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白四环 · 圆头 · 独立短线"><use href="#v4"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="四环 · 圆头 · 独立短线，36 像素小尺寸"><use href="#v4"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">05</span><div class="variant-title"><h3>四环 · 圆头 · 内环延展</h3><p>4 条同心圆弧 · 外侧弧段亮绿</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的四环 · 圆头 · 内环延展"><use href="#v5"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白四环 · 圆头 · 内环延展"><use href="#v5"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="四环 · 圆头 · 内环延展，36 像素小尺寸"><use href="#v5"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">06</span><div class="variant-title"><h3>五环 · 直切 · 独立短线</h3><p>5 条同心圆弧 · 横杠端点暖橙</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的五环 · 直切 · 独立短线"><use href="#v6"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白五环 · 直切 · 独立短线"><use href="#v6"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="五环 · 直切 · 独立短线，36 像素小尺寸"><use href="#v6"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">07</span><div class="variant-title"><h3>五环 · 圆头 · 内环延展</h3><p>5 条同心圆弧 · 无点缀</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的五环 · 圆头 · 内环延展"><use href="#v7"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白五环 · 圆头 · 内环延展"><use href="#v7"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="五环 · 圆头 · 内环延展，36 像素小尺寸"><use href="#v7"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article><article class="variant">
+  <header class="variant-head"><span class="index">08</span><div class="variant-title"><h3>五环 · 圆头 · 独立短线</h3><p>5 条同心圆弧 · 内侧弧段亮绿</p></div></header>
+  <div class="samples">
+    <div class="sample light"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="奶白底上的五环 · 圆头 · 独立短线"><use href="#v8"/></svg><span>奶白底 · 森林绿</span></div>
+    <div class="sample dark"><svg class="large-mark" viewBox="0 0 108 108" role="img" aria-label="深墨底上的反白五环 · 圆头 · 独立短线"><use href="#v8"/></svg><span>深墨底 · 奶白反白</span></div>
+    <div class="sample mini-sample"><div class="mini-stage"><div class="mini-wrap"><svg class="mini-mark" viewBox="21 21 66 66" role="img" aria-label="五环 · 圆头 · 独立短线，36 像素小尺寸"><use href="#v8"/></svg></div></div><span>36 px · 小图标</span></div>
+  </div>
+</article></div></section>
+<section aria-labelledby="recommend-title"><div class="section-head"><h2 id="recommend-title">推荐方案 · 04</h2><p>先保留清晰的字母 G，再控制环线密度，让地图工具栏与野外采集入口的小图标更容易辨认。</p></div>
+<div class="recommend">
+ <div class="recommend-copy"><p class="eyebrow">SELECTED / FIELD ICON FIRST</p><h3>四环 · 圆头 · 独立横杠</h3><p>四条圆弧能保留等高线层次，在 36 px 下仍有清楚的内外间隔；圆头端点减少缩小后的生硬感。独立短横杠让 G 的横向结构直接可见，末端仅用一处亮绿提示采集/轨迹终点。白底为森林绿，深墨底切换为奶白反白。</p><div class="specs"><span>4 条精确同心弧</span><span>8 单位等距</span><span>统一 80° 断口</span><span>单一亮绿端点</span></div>
+ <div class="palette"><span class="swatch"><i style="background:#4B8036"></i>#4B8036</span><span class="swatch"><i style="background:#6DB342"></i>#6DB342</span><span class="swatch"><i style="background:#FFFEFA"></i>#FFFEFA</span><span class="swatch"><i style="background:#17201D"></i>#17201D</span></div></div>
+ <div class="lockups" aria-label="推荐标志完整字标的浅色和深色版本">
+  <div class="lockup light"><svg viewBox="0 0 300 108" role="img" aria-label="奶白底 Gtrack 品牌标志"><g color="#4B8036"><use href="#v4"/></g><text x="124" y="67" font-size="42">Gtrack</text></svg></div>
+  <div class="lockup dark"><svg viewBox="0 0 300 108" role="img" aria-label="深墨底反白 Gtrack 品牌标志"><g color="#FFFEFA"><use href="#v4"/></g><text x="124" y="67" font-size="42">Gtrack</text></svg></div>
+  <p class="caption">推荐 lockup · 左侧标志 + 系统无衬线半粗字标 · 紧凑字距</p>
+ </div>
+</div>
+<p class="note">矢量主标采用透明背景；PNG 展示稿分别铺奶白与深墨底。字标以系统无衬线字体栈渲染，不引用外链字体。</p>
+</section>
+</main>
+</body></html>
