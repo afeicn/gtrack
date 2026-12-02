@@ -23,7 +23,11 @@ class AuthActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
             binding.authSheet.updatePadding(bottom = (36 * density).toInt() + nav.bottom)
+            (binding.authSheet.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .bottomMargin = ime.bottom
+            binding.authSheet.requestLayout()
             insets
         }
 

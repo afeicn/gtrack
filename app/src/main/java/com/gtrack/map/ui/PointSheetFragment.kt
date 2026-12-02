@@ -57,7 +57,10 @@ class PointSheetFragment : BottomSheetDialogFragment() {
                 maxOf(ime.bottom, nav.bottom))
             insets
         }
-        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialog?.window?.let {
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, false)
+            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        }
         (dialog as? BottomSheetDialog)?.behavior?.apply {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
