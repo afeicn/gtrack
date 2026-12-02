@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.updatePadding
 import com.gtrack.map.MainActivity
 import com.gtrack.map.auth.Auth
 import com.gtrack.map.databinding.ActivityAuthBinding
@@ -17,6 +18,13 @@ class AuthActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAuthBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val density = resources.displayMetrics.density
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            binding.authSheet.updatePadding(bottom = (36 * density).toInt() + nav.bottom)
+            insets
+        }
 
         binding.segLogin.setOnClickListener { setMode(true) }
         binding.segRegister.setOnClickListener { setMode(false) }

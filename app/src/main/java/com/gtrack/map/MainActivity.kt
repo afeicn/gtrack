@@ -26,7 +26,10 @@ import com.gtrack.map.ui.PointSheetFragment
 import com.gtrack.map.ui.SettingsActivity
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -83,6 +86,29 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // 手势导航条/状态栏适配：底部卡、右下控制列、顶部条随系统栏上提
+        val density = resources.displayMetrics.density
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            val status = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            (binding.header.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .topMargin = (8 * density).toInt() + status.top
+            binding.header.requestLayout()
+            (binding.recordBar.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .topMargin = (4 * density).toInt() + status.top
+            binding.recordBar.requestLayout()
+            (binding.recordCard.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .topMargin = (64 * density).toInt() + status.top
+            binding.recordCard.requestLayout()
+            (binding.controlCol.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .bottomMargin = (172 * density).toInt() + nav.bottom
+            binding.controlCol.requestLayout()
+            (binding.dock.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .bottomMargin = (12 * density).toInt() + nav.bottom
+            binding.dock.requestLayout()
+            insets
+        }
+
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,
@@ -121,6 +147,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         if (requestCode == REQ_LOC && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             startGpsMonitor()
             centerOnDeviceLocation()
+            map?.style?.let { setupLocationLayer(it) }
         }
     }
 
@@ -179,6 +206,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     // ---------- 样式装载后：点/轨迹重绘 ----------
     private fun onStyle(style: Style) {
         val m = map ?: return
+        setupLocationLayer(style)
         Log.d("GTRACK", "style loaded, basemap=$basemap")
         symbolManager = SymbolManager(mapView!!, m, style, null, null).apply {
             iconAllowOverlap = true; textAllowOverlap = true
@@ -316,6 +344,28 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     // ---------- 定位与 GPS 状态 ----------
     private var lastKnown: Location? = null
 
+    private fun setupLocationLayer(style: Style) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) return
+        val m = map ?: return
+        m.locationComponent.apply {
+            activateLocationComponent(
+                LocationComponentActivationOptions.builder(this@MainActivity, style)
+                    .useDefaultLocationEngine(true)
+                    .locationComponentOptions(
+                        LocationComponentOptions.builder(this@MainActivity)
+                            .foregroundDrawable(R.drawable.puck)
+                            .elevation(2f)
+                            .accuracyColor(0x336DB342.toInt())
+                            .accuracyAlpha(0.4f)
+                            .build(),
+                    )
+                    .build(),
+            )
+            isLocationComponentEnabled = true
+        }
+    }
+
     private fun lastKnownLatLng(): LatLng? =
         lastKnown?.let { LatLng(it.latitude, it.longitude) }
 
@@ -359,8 +409,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             return
         }
         val loc = lastKnown ?: return
-        m.cameraPosition = CameraPosition.Builder()
-            .target(LatLng(loc.latitude, loc.longitude)).zoom(15.0).build()
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(
+            CameraPosition.Builder()
+                .target(LatLng(loc.latitude, loc.longitude)).zoom(15.0).build()), 700, null)
     }
 
     // ---------- 生命周期 ----------

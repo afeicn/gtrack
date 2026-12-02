@@ -6,6 +6,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.updatePadding
 import com.gtrack.map.MainActivity
 import com.gtrack.map.auth.Auth
 import com.gtrack.map.databinding.ActivitySettingsBinding
@@ -24,6 +25,13 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val density = resources.displayMetrics.density
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            binding.settingsScroll.updatePadding(bottom = nav.bottom)
+            insets
+        }
 
         Auth.currentUser(this)?.let { binding.tvUsername.text = it.username }
         binding.valVersion.text = try {

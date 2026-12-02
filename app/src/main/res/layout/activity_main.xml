@@ -152,6 +152,7 @@
                     android:layout_height="21dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_settings"
+                    android:tint="@color/ink_soft"
                     android:contentDescription="设置" />
             </FrameLayout>
         </FrameLayout>
@@ -249,6 +250,7 @@
 
     <!-- 右下控制列：定位 / 图层（视觉 56，热区 72） -->
     <LinearLayout
+        android:id="@+id/controlCol"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
