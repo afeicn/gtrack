@@ -238,6 +238,37 @@
         </FrameLayout>
     </LinearLayout>
 
+    <!-- 地图朝向：地图旋转后显示，位于设置键正下方，轻触回正 -->
+    <FrameLayout
+        android:id="@+id/btnCompass"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="76dp"
+        android:clickable="true"
+        android:contentDescription="地图回正"
+        android:focusable="true"
+        android:foreground="@drawable/ripple_touch_target"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_header_control"
+            android:elevation="4dp">
+
+            <ImageView
+                android:id="@+id/ivCompass"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:contentDescription="指南针方向"
+                android:src="@drawable/ic_explore"
+                android:tint="@color/ink_soft" />
+        </FrameLayout>
+    </FrameLayout>
+
     <!-- 录制数据卡（录制中可见） -->
     <LinearLayout
         android:id="@+id/recordCard"

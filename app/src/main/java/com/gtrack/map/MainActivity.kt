@@ -144,6 +144,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             (binding.mapStatus.layoutParams as android.widget.FrameLayout.LayoutParams)
                 .topMargin = (80 * density).toInt() + status.top
             binding.mapStatus.requestLayout()
+            (binding.btnCompass.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .topMargin = (76 * density).toInt() + status.top
+            binding.btnCompass.requestLayout()
             (binding.dock.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)
                 .bottomMargin = (resources.getDimension(R.dimen.dock_bottom_margin)).toInt() + nav.bottom
             binding.dock.requestLayout()
@@ -167,10 +170,13 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         }
         mapView!!.getMapAsync { readyMap ->
             map = readyMap
+            readyMap.addOnCameraMoveListener { updateCompass(readyMap.cameraPosition.bearing) }
+            updateCompass(readyMap.cameraPosition.bearing)
             applyBasemap(readyMap)
         }
 
         binding.btnLocate.setOnClickListener { centerOnDeviceLocation() }
+        binding.btnCompass.setOnClickListener { resetMapOrientation() }
         binding.btnSearch.setOnClickListener {
             if (searchExpanded) submitPlaceSearch() else showPlaceSearch()
         }
@@ -581,6 +587,26 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     private fun setSearchHighlight(place: PlaceSearchResult) {
         searchHighlightSource?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude)))
+    }
+
+    private fun updateCompass(bearing: Double) {
+        if (!::binding.isInitialized) return
+        val normalized = ((bearing % 360.0) + 360.0) % 360.0
+        val distanceFromNorth = minOf(normalized, 360.0 - normalized)
+        binding.btnCompass.visibility = if (distanceFromNorth > 3.0) View.VISIBLE else View.GONE
+        binding.ivCompass.rotation = -bearing.toFloat()
+    }
+
+    private fun resetMapOrientation() {
+        val current = map?.cameraPosition ?: return
+        map?.animateCamera(CameraUpdateFactory.newCameraPosition(
+            CameraPosition.Builder()
+                .target(current.target)
+                .zoom(current.zoom)
+                .bearing(0.0)
+                .tilt(0.0)
+                .build(),
+        ), 300)
     }
 
     @Deprecated("Settings returns the map export action through this callback")
