@@ -7,6 +7,7 @@ data class Point(
     val lat: Double,
     val lng: Double,
     val createdAt: Long,
+    val accuracyM: Double? = null,
 )
 
 data class Track(

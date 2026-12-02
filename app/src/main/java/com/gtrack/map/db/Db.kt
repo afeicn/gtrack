@@ -8,6 +8,19 @@ import com.gtrack.map.model.Point
 import com.gtrack.map.model.Track
 import java.util.concurrent.TimeUnit
 
+data class ExportTrackPoint(
+    val sequence: Int,
+    val lat: Double,
+    val lng: Double,
+    val accuracyM: Double?,
+    val timestamp: Long,
+)
+
+data class ExportTrack(
+    val track: Track,
+    val points: List<ExportTrackPoint>,
+)
+
 /**
  * MVP 本地库：用户 / 点 / 轨迹 / 轨迹点。
  * 公共版上线后用户与对象同步走服务端，这里保持同构 schema 便于迁移。
@@ -16,7 +29,7 @@ object Db {
     private lateinit var openHelper: SQLiteOpenHelper
 
     fun init(ctx: Context) {
-        openHelper = object : SQLiteOpenHelper(ctx, "gtrack.db", null, 1) {
+        openHelper = object : SQLiteOpenHelper(ctx, "gtrack.db", null, 2) {
             override fun onCreate(db: SQLiteDatabase) {
                 db.execSQL(
                     """CREATE TABLE users(
@@ -34,6 +47,7 @@ object Db {
                         note TEXT,
                         lat REAL NOT NULL,
                         lng REAL NOT NULL,
+                        accuracy_m REAL,
                         created_at INTEGER NOT NULL)"""
                 )
                 db.execSQL(
@@ -54,7 +68,9 @@ object Db {
                         ts INTEGER NOT NULL)"""
                 )
             }
-            override fun onUpgrade(db: SQLiteDatabase, o: Int, n: Int) {}
+            override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                if (oldVersion < 2) db.execSQL("ALTER TABLE points ADD COLUMN accuracy_m REAL")
+            }
         }
     }
 
@@ -75,18 +91,53 @@ object Db {
             else null }
 
     // ---------- points ----------
-    fun insertPoint(userId: Long, title: String, note: String, lat: Double, lng: Double): Long =
+    fun insertPoint(
+        userId: Long,
+        title: String,
+        note: String,
+        lat: Double,
+        lng: Double,
+        accuracyM: Double? = null,
+    ): Long =
         ContentValues().apply {
             put("user_id", userId); put("title", title); put("note", note)
             put("lat", lat); put("lng", lng); put("created_at", System.currentTimeMillis())
+            if (accuracyM == null) putNull("accuracy_m") else put("accuracy_m", accuracyM)
         }.let { w.insert("points", null, it) }
 
     fun pointsOf(userId: Long): List<Point> =
-        r.rawQuery("SELECT id,title,note,lat,lng,created_at FROM points WHERE user_id=? ORDER BY id",
+        r.rawQuery("SELECT id,title,note,lat,lng,created_at,accuracy_m FROM points WHERE user_id=? ORDER BY id",
             arrayOf(userId.toString())).use { c ->
             buildList {
                 while (c.moveToNext()) add(Point(c.getLong(0), c.getString(1), c.getString(2),
-                    c.getDouble(3), c.getDouble(4), c.getLong(5)))
+                    c.getDouble(3), c.getDouble(4), c.getLong(5),
+                    if (c.isNull(6)) null else c.getDouble(6)))
+            }
+        }
+
+    fun exportTracksOf(userId: Long): List<ExportTrack> =
+        r.rawQuery("SELECT id,title,start_at FROM tracks WHERE user_id=? ORDER BY id",
+            arrayOf(userId.toString())).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val track = Track(c.getLong(0), c.getString(1), c.getLong(2))
+                    val points = r.rawQuery(
+                        "SELECT lat,lng,acc,ts FROM track_points WHERE track_id=? ORDER BY id",
+                        arrayOf(track.id.toString()),
+                    ).use { pointCursor ->
+                        buildList {
+                            var sequence = 1
+                            while (pointCursor.moveToNext()) {
+                                add(ExportTrackPoint(
+                                    sequence++, pointCursor.getDouble(0), pointCursor.getDouble(1),
+                                    if (pointCursor.isNull(2)) null else pointCursor.getDouble(2),
+                                    pointCursor.getLong(3),
+                                ))
+                            }
+                        }
+                    }
+                    add(ExportTrack(track, points))
+                }
             }
         }
 

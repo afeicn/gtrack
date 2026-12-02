@@ -19,6 +19,8 @@ import com.gtrack.map.auth.Auth
 import com.gtrack.map.auth.Session
 import com.gtrack.map.databinding.ActivityMainBinding
 import com.gtrack.map.db.Db
+import com.gtrack.map.export.ExportShare
+import com.gtrack.map.export.MapSnapshotExporter
 import com.gtrack.map.track.TrackService
 import com.gtrack.map.ui.AuthActivity
 import com.gtrack.map.ui.PointSheetFragment
@@ -87,6 +89,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         const val OSM_STYLE = "asset://styles/dark_forest.json"
         const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[]}"""
         const val REQ_LOC = 100
+        private const val REQ_SETTINGS = 101
         @Volatile var pendingTrackBackNotice = false
     }
 
@@ -155,10 +158,10 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         binding.btnLocate.setOnClickListener { centerOnDeviceLocation() }
         binding.btnLayers.setOnClickListener { toggleBasemap() }
         binding.btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            openSettings()
         }
         binding.btnSettingsRecording.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            openSettings()
         }
         binding.recordBar.setOnClickListener { openTrackPage() }
         binding.btnTrackOverview.setOnClickListener { showTrackOverview() }
@@ -181,6 +184,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (ExportShare.onRequestPermissionsResult(this, requestCode, grantResults)) return
         if (requestCode == REQ_LOC && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             startGpsMonitor()
             centerOnDeviceLocation()
@@ -347,6 +351,34 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     private fun openTrackPage() {
         startActivity(Intent(this, com.gtrack.map.ui.TrackActivity::class.java))
+    }
+
+    private fun openSettings() {
+        startActivityForResult(Intent(this, SettingsActivity::class.java), REQ_SETTINGS)
+    }
+
+    @Deprecated("Settings returns the map export action through this callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (ExportShare.onActivityResult(this, requestCode, resultCode, data)) return
+        if (requestCode != REQ_SETTINGS || resultCode != RESULT_OK ||
+            data?.getBooleanExtra(SettingsActivity.EXTRA_EXPORT_MAP, false) != true) return
+        val currentMap = map
+        val currentMapView = mapView
+        if (currentMap == null || currentMapView == null) {
+            binding.root.showGtrackMessage("地图还未准备好，请稍后再试")
+            return
+        }
+        currentMapView.postDelayed({
+            currentMap.snapshot { bitmap ->
+                try {
+                    val file = MapSnapshotExporter.save(this, bitmap, currentMap.cameraPosition)
+                    ExportShare.showActions(this, file, "image/png")
+                } catch (error: Exception) {
+                    binding.root.showGtrackMessage("地图图片导出失败：${error.message ?: "请重试"}")
+                }
+            }
+        }, 700L)
     }
 
     // ---------- 打点 ----------

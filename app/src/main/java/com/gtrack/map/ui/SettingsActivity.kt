@@ -9,7 +9,12 @@ import androidx.core.view.updatePadding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gtrack.map.MainActivity
 import com.gtrack.map.auth.Auth
+import com.gtrack.map.db.Db
 import com.gtrack.map.databinding.ActivitySettingsBinding
+import com.gtrack.map.export.CsvExporter
+import com.gtrack.map.export.ExportShare
+import com.gtrack.map.export.GpxExporter
+import com.gtrack.map.export.KmlExporter
 
 /** 低频项收纳：账号/退出、天地图 key、底图选择、关于。 */
 class SettingsActivity : AppCompatActivity() {
@@ -19,6 +24,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val PREFS = "gtrack_settings"
+        const val EXTRA_EXPORT_MAP = "com.gtrack.map.export.CURRENT_MAP_PNG"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +85,20 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("取消", null).showGtrackDialog()
         }
 
+        binding.rowExportPoints.setOnClickListener { chooseExportFormat(isPoints = true) }
+        binding.rowExportTracks.setOnClickListener { chooseExportFormat(isPoints = false) }
+        binding.rowExportMap.setOnClickListener {
+            MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+                .setGtrackSurface()
+                .setTitle("导出当前地图")
+                .setMessage("生成包含点位、轨迹和中心坐标的 PNG 图片。")
+                .setPositiveButton("导出 PNG") { _, _ ->
+                    setResult(RESULT_OK, Intent().putExtra(EXTRA_EXPORT_MAP, true))
+                    finish()
+                }
+                .setNegativeButton("取消", null).showGtrackDialog()
+        }
+
         binding.btnLogout.setOnClickListener {
             MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
                 .setGtrackSurface()
@@ -97,9 +117,65 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun key() = prefs.getString("tdt_key", "") ?: ""
 
+    private fun chooseExportFormat(isPoints: Boolean) {
+        val userId = Auth.currentUser(this)?.userId ?: return
+        if (isPoints && Db.pointsOf(userId).isEmpty()) {
+            binding.root.showGtrackMessage("当前账号没有可导出的点位")
+            return
+        }
+        if (!isPoints && Db.exportTracksOf(userId).isEmpty()) {
+            binding.root.showGtrackMessage("当前账号没有可导出的轨迹")
+            return
+        }
+        val formats = arrayOf("CSV", "GPX", "KML")
+        MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle(if (isPoints) "点位导出格式" else "轨迹导出格式")
+            .setItems(formats) { _, which ->
+                try {
+                    val file = if (isPoints) {
+                        val points = Db.pointsOf(userId)
+                        when (which) {
+                            0 -> CsvExporter.points(this, points)
+                            1 -> GpxExporter.points(this, points)
+                            else -> KmlExporter.points(this, points)
+                        }
+                    } else {
+                        val tracks = Db.exportTracksOf(userId)
+                        when (which) {
+                            0 -> CsvExporter.tracks(this, tracks)
+                            1 -> GpxExporter.tracks(this, tracks)
+                            else -> KmlExporter.tracks(this, tracks)
+                        }
+                    }
+                    val mime = when (which) {
+                        0 -> "text/csv"
+                        1 -> "application/gpx+xml"
+                        else -> "application/vnd.google-earth.kml+xml"
+                    }
+                    ExportShare.showActions(this, file, mime)
+                } catch (error: Exception) {
+                    binding.root.showGtrackMessage("导出失败：${error.message ?: "请重试"}")
+                }
+            }
+            .setNegativeButton("取消", null).showGtrackDialog()
+    }
+
     private fun render() {
         binding.valBasemap.text =
             if (prefs.getString("basemap", "osm") == "osm") "OSM 矢量" else "天地图影像"
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
+    }
+
+    @Deprecated("Permissions are requested for legacy public Pictures storage")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        ExportShare.onRequestPermissionsResult(this, requestCode, grantResults)
+    }
+
+    @Deprecated("SAF returns the destination URI through this callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        ExportShare.onActivityResult(this, requestCode, resultCode, data)
     }
 }

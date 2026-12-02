@@ -23,6 +23,8 @@
         <item name="colorSurface">@color/cream</item>
         <item name="colorSurfaceContainerHigh">@color/cream</item>
         <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="android:textColorSecondary">@color/muted</item>
         <item name="alertDialogStyle">@style/Widget.Gtrack.MaterialAlertDialog</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Gtrack.AlertDialog</item>
     </style>
