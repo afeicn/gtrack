@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gtrack 外业采集 · 移动端 IA 与界面审计</title>
+  <style>
+/* Generated using AppDeploy UI skill */
+:root {
+  color-scheme: light;
+  --forest-950: #12351f;
+  --forest-900: #174126;
+  --forest-800: #20532f;
+  --forest-700: #28683b;
+  --forest-100: #dcebd9;
+  --forest-50: #f1f6ed;
+  --ink: #17251b;
+  --muted: #4d5c50;
+  --line: #c5d0c3;
+  --paper: #f7f8f3;
+  --white: #fff;
+  --red: #b3261e;
+  --red-dark: #8f1b16;
+  --red-pale: #fde9e6;
+  --amber: #6b4400;
+  --amber-bg: #fff1c2;
+  --map-base: #eaf0e4;
+  --map-road: #fffdf4;
+  --map-road-edge: #cbd5c2;
+  --map-water: #9bc9cf;
+  --map-forest: #cadcbc;
+  --font: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font);
+  background:
+    linear-gradient(90deg, rgba(32,83,47,.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(rgba(32,83,47,.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+}
+.page { max-width: 1520px; margin: 0 auto; padding: 48px 44px 72px; }
+.eyebrow { margin: 0 0 12px; color: var(--forest-700); font-size: 13px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { max-width: 950px; margin-bottom: 14px; font-size: clamp(34px, 5vw, 58px); line-height: 1.12; letter-spacing: -.04em; font-weight: 850; }
+.lead { max-width: 800px; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.75; }
+.hero { padding-bottom: 32px; border-bottom: 2px solid var(--forest-900); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 22px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+.hero-meta span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--forest-700); }
+section { padding-top: 38px; }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+.section-head h2 { margin: 0; font-size: 28px; line-height: 1.2; letter-spacing: -.025em; }
+.section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.audit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; border-top: 1px solid var(--line); }
+.audit-item { display: grid; grid-template-columns: 36px 70px 1fr; align-items: start; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.audit-number { color: var(--forest-700); font-size: 13px; font-weight: 850; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.severity { display: inline-flex; justify-content: center; padding: 4px 7px; border-radius: 4px; background: var(--red-pale); color: var(--red-dark); font-size: 11px; line-height: 1.2; font-weight: 800; white-space: nowrap; }
+.severity.mid { background: var(--amber-bg); color: var(--amber); }
+.severity.low { background: #e7ece7; color: #425047; }
+.audit-item p { margin: 0; font-size: 14px; line-height: 1.65; }
+.ia-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: 40px; align-items: start; }
+.ia-tree { position: relative; border-left: 3px solid var(--forest-700); padding: 2px 0 4px 24px; }
+.ia-node { position: relative; margin: 0 0 12px; padding: 12px 14px; border-left: 4px solid var(--forest-700); background: #fff; box-shadow: 0 2px 0 rgba(18,53,31,.1); }
+.ia-node::before { content: ""; position: absolute; top: 21px; left: -28px; width: 24px; border-top: 2px solid var(--forest-700); }
+.ia-node strong { display: block; margin-bottom: 3px; font-size: 15px; }
+.ia-node small { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.ia-node.root { border-color: var(--forest-950); background: var(--forest-950); color: #fff; }
+.ia-node.root small { color: #d8e7d6; }
+.ia-children { position: relative; margin: 0 0 12px 16px; padding-left: 18px; border-left: 1px solid #91a997; }
+.ia-children .ia-node { margin-bottom: 8px; }
+.ia-children .ia-node::before { left: -22px; width: 18px; border-color: #91a997; }
+.ia-notes { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.ia-note { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ia-note b { display: block; margin-bottom: 5px; font-size: 14px; }
+.ia-note p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.mockups { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 42px 28px; align-items: start; }
+.shot { width: 360px; max-width: 100%; margin: 0; }
+.shot-label { display: flex; align-items: baseline; gap: 9px; margin: 0 0 10px; }
+.shot-label b { color: var(--forest-700); font-size: 12px; letter-spacing: .08em; }
+.shot-label h3 { margin: 0; font-size: 19px; line-height: 1.25; }
+.device {
+  width: 360px; height: 780px; max-width: 100%;
+  overflow: hidden; border: 1px solid #334a39; border-radius: 27px;
+  background: var(--white); box-shadow: 0 10px 24px rgba(18,53,31,.12), 0 0 0 4px #e2e7dd;
+}
+.screen { display: flex; width: 100%; height: 100%; flex-direction: column; overflow: hidden; background: var(--white); }
+.system-bar { height: 27px; flex: 0 0 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: var(--white); color: #17251b; font-size: 12px; font-weight: 800; letter-spacing: .01em; }
+.sys-right { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.signal { letter-spacing: -3px; font-size: 13px; }
+.battery { position: relative; width: 19px; height: 10px; border: 1.5px solid currentColor; border-radius: 2px; }
+.battery::before { content: ""; position: absolute; inset: 2px; background: currentColor; border-radius: 1px; }
+.battery::after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 4px; background: currentColor; border-radius: 0 2px 2px 0; }
+.appbar { height: 56px; flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid #d9e1d6; background: var(--white); }
+.app-title { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 850; letter-spacing: -.02em; }
+.brand-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px 9px 9px 2px; background: var(--forest-700); color: white; font-size: 19px; line-height: 1; font-weight: 700; }
+.icon-button { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: 0 0 48px; border-radius: 15px; background: var(--forest-50); color: var(--forest-900); font-size: 21px; font-weight: 700; }
+.map-area { position: relative; min-height: 0; flex: 1 1 auto; overflow: hidden; isolation: isolate; background-color: var(--map-base); background-image:
+  radial-gradient(ellipse at 20% 23%, rgba(190,215,171,.72) 0 13%, transparent 14%),
+  radial-gradient(ellipse at 76% 57%, rgba(189,214,174,.75) 0 15%, transparent 16%),
+  radial-gradient(ellipse at 80% 17%, rgba(201,222,183,.65) 0 10%, transparent 11%),
+  linear-gradient(142deg, transparent 0 36%, rgba(214,229,201,.65) 36.4% 50%, transparent 50.4%),
+  linear-gradient(38deg, transparent 0 44%, rgba(217,229,206,.72) 44.5% 59%, transparent 59.5%);
+}
+.map-area::before { content: ""; position: absolute; z-index: -1; inset: -30%; opacity: .9; background:
+  linear-gradient(25deg, transparent 48.1%, #c6d4bb 48.2% 48.7%, var(--map-road) 48.7% 50%, #c6d4bb 50% 50.5%, transparent 50.5%),
+  linear-gradient(116deg, transparent 31%, #c6d4bb 31.1% 31.5%, var(--map-road) 31.5% 33.1%, #c6d4bb 33.1% 33.5%, transparent 33.5%),
+  linear-gradient(166deg, transparent 59%, #c6d4bb 59.1% 59.4%, var(--map-road) 59.4% 60.6%, #c6d4bb 60.6% 60.9%, transparent 60.9%);
+  transform: rotate(-7deg);
+}
+.map-river { position: absolute; z-index: -1; top: -18%; left: 61%; width: 34px; height: 140%; border-radius: 50%; border-right: 12px solid var(--map-water); transform: rotate(20deg); opacity: .9; }
+.map-river::after { content: ""; position: absolute; top: 0; right: -16px; width: 2px; height: 100%; border-right: 1px dashed rgba(255,255,255,.9); }
+.wood { position: absolute; z-index: -1; width: 96px; height: 62px; border-radius: 53% 43% 49% 45%; background: rgba(194,216,177,.75); }
+.wood.one { left: 8%; top: 19%; transform: rotate(-14deg); }
+.wood.two { right: 8%; bottom: 22%; width: 80px; height: 55px; transform: rotate(20deg); }
+.map-label { position: absolute; color: #334938; font-size: 11px; font-weight: 700; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.map-label.l1 { left: 11%; top: 39%; }
+.map-label.l2 { right: 12%; top: 30%; }
+.map-label.l3 { left: 44%; bottom: 20%; }
+.map-controls { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.map-controls > * { pointer-events: auto; }
+.layer-pill { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 13px; border: 1px solid #516b54; border-radius: 15px; background: #fff; color: var(--forest-950); box-shadow: 0 2px 6px rgba(18,53,31,.15); font-size: 13px; font-weight: 800; }
+.layer-symbol { font-size: 19px; line-height: 1; }
+.locate-float { display: grid; place-items: center; width: 56px; height: 56px; border: 1px solid #516b54; border-radius: 18px; background: #fff; color: var(--forest-900); box-shadow: 0 2px 6px rgba(18,53,31,.15); font-size: 25px; font-weight: 700; }
+.map-footnote { position: absolute; left: 12px; bottom: 12px; padding: 7px 10px; border: 1px solid #6f826d; border-radius: 9px; background: #fff; color: var(--ink); font-size: 11px; font-weight: 750; }
+.map-dock { flex: 0 0 auto; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #b9c6b8; background: #fff; }
+.map-state { min-height: 34px; display: flex; align-items: center; gap: 8px; color: #263a2a; font-size: 13px; font-weight: 750; }
+.status-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: #287442; }
+.map-state .tail { margin-left: auto; color: #415247; font-size: 11px; }
+.action-row { display: grid; grid-template-columns: 1.08fr .92fr; gap: 10px; }
+.big-action { min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 9px; border: 0; border-radius: 17px; background: var(--forest-800); color: white; font-family: inherit; font-size: 16px; font-weight: 850; letter-spacing: -.01em; text-align: center; }
+.big-action.secondary { border: 2px solid var(--forest-800); background: #fff; color: var(--forest-900); }
+.action-icon { font-size: 21px; line-height: 1; }
+.track-banner { flex: 0 0 94px; padding: 12px 14px; background: var(--red); color: white; }
+.track-banner-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+.recording-label { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 850; }
+.rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.22); }
+.track-stats { display: flex; gap: 24px; font-size: 13px; font-weight: 650; }
+.track-stats b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.stop-dock { flex: 0 0 auto; padding: 11px 14px max(12px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #d8c7c6; }
+.stop-button { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 17px; background: var(--red); color: #fff; font: 850 17px var(--font); }
+.stop-square { width: 16px; height: 16px; border-radius: 3px; background: #fff; }
+.saved-state { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 9px; min-height: 57px; margin: 0 0 10px; padding: 7px 9px; border: 1px solid #a8c3a8; border-radius: 13px; background: #f0f7ec; }
+.saved-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--forest-700); color: #fff; font-size: 18px; font-weight: 800; }
+.saved-copy strong { display: block; font-size: 14px; line-height: 1.3; }
+.saved-copy small { display: block; color: #3c5141; font-size: 11px; line-height: 1.4; }
+.saved-time { color: #415247; font-size: 10px; font-weight: 700; }
+.pin { position: absolute; left: 48%; top: 40%; display: flex; flex-direction: column; align-items: center; transform: translate(-50%,-100%); }
+.pin-label { margin-bottom: 5px; padding: 7px 10px; border-radius: 10px 10px 10px 2px; background: var(--forest-950); color: white; font-size: 12px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 6px rgba(18,53,31,.2); }
+.pin-head { display: grid; place-items: center; width: 39px; height: 39px; border: 3px solid white; border-radius: 50% 50% 50% 4px; background: var(--forest-700); color: white; font-size: 17px; transform: rotate(-45deg); box-shadow: 0 2px 5px rgba(18,53,31,.32); }
+.pin-head span { transform: rotate(45deg); }
+.note-list { margin: 12px 0 0; padding-left: 18px; color: #34453a; font-size: 13px; line-height: 1.62; }
+.note-list li { padding-left: 2px; margin: 3px 0; }
+
+/* Sign in */
+.auth-screen { background: linear-gradient(180deg, #eff6eb 0%, #fff 54%); }
+.auth-content { display: flex; flex: 1; flex-direction: column; padding: 24px 20px 12px; }
+.auth-brand { display: flex; align-items: center; gap: 12px; margin: 12px 0 18px; }
+.auth-brand .brand-mark { width: 48px; height: 48px; border-radius: 14px 14px 14px 3px; font-size: 28px; }
+.auth-brand h2 { margin: 0 0 2px; font-size: 25px; line-height: 1.1; font-weight: 900; letter-spacing: -.04em; }
+.auth-brand p { margin: 0; color: var(--muted); font-size: 12px; }
+.auth-intro { margin: 0 0 16px; font-size: 18px; font-weight: 850; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; height: 54px; padding: 4px; margin-bottom: 18px; border-radius: 16px; background: #e3ebe0; }
+.segmented span { display: grid; place-items: center; border-radius: 12px; color: #34473a; font-size: 15px; font-weight: 750; }
+.segmented .selected { background: var(--forest-800); color: #fff; box-shadow: 0 2px 5px rgba(18,53,31,.18); }
+.field { margin-bottom: 13px; }
+.field label { display: block; margin: 0 0 6px; color: #34453a; font-size: 13px; font-weight: 800; }
+.input-box { height: 58px; display: flex; align-items: center; padding: 0 14px; border: 1.5px solid #718272; border-radius: 13px; background: white; color: #415247; font-size: 15px; }
+.input-box .placeholder { color: #5f6f62; }
+.input-box .input-icon { margin-left: auto; color: #58695b; font-size: 17px; }
+.auth-submit { width: 100%; min-height: 64px; margin-top: 7px; border: 0; border-radius: 17px; background: var(--forest-800); color: white; font: 850 17px var(--font); }
+.local-note { display: flex; align-items: flex-start; gap: 9px; margin-top: 15px; padding: 11px 12px; border-radius: 11px; background: #edf4e9; color: #314738; font-size: 12px; line-height: 1.55; }
+.local-note b { flex: 0 0 auto; color: var(--forest-900); }
+.auth-footer { padding: 12px 20px 18px; color: #46554a; font-size: 11px; text-align: center; }
+
+/* Point sheet and keyboard */
+.edit-screen { background: #dfe7db; }
+.edit-map-preview { position: relative; flex: 0 0 194px; overflow: hidden; background-color: var(--map-base); background-image: linear-gradient(28deg, transparent 47%, #fffdf4 47.4% 49.2%, #cbd5c2 49.2% 49.7%, transparent 49.7%), linear-gradient(126deg, transparent 34%, #cbd5c2 34.1% 34.5%, #fffdf4 34.5% 36%, transparent 36%), radial-gradient(ellipse at 18% 37%, #cfdfc5 0 16%, transparent 16.5%); }
+.edit-map-preview .map-label { top: 46px; left: 22px; }
+.sheet { z-index: 2; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: -18px; overflow: hidden; border-radius: 25px 25px 0 0; background: #fff; box-shadow: 0 -4px 14px rgba(18,53,31,.15); }
+.sheet-grab { width: 36px; height: 4px; flex: 0 0 4px; margin: 8px auto 5px; border-radius: 4px; background: #9ba89c; }
+.sheet-header { display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 0 17px; }
+.sheet-header h3 { margin: 0; font-size: 18px; font-weight: 850; }
+.sheet-close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: #f0f4ef; color: #314438; font-size: 20px; font-weight: 700; }
+.sheet-fields { flex: 1 1 auto; min-height: 0; padding: 0 16px 8px; }
+.sheet-fields .field { margin-bottom: 8px; }
+.sheet-fields .field label { margin-bottom: 5px; }
+.sheet-fields .input-box { height: 48px; }
+.sheet-fields .input-box.multiline { height: 59px; align-items: flex-start; padding-top: 9px; line-height: 1.4; }
+.sheet-guidance { margin: 1px 16px 8px; color: #4c5d50; font-size: 11px; line-height: 1.35; }
+.sheet-save { flex: 0 0 auto; padding: 7px 15px 8px; background: #fff; }
+.sheet-save button { width: 100%; min-height: 54px; border: 0; border-radius: 15px; background: var(--forest-800); color: white; font: 850 16px var(--font); }
+.keyboard { flex: 0 0 188px; display: flex; flex-direction: column; gap: 7px; padding: 8px 7px 10px; border-top: 1px solid #c8d0c9; background: #e6e9e6; }
+.key-row { display: flex; justify-content: center; gap: 5px; flex: 1; }
+.key { display: grid; flex: 1; place-items: center; min-width: 0; border-radius: 5px; background: #fff; color: #26332a; box-shadow: 0 1px 1px #9aa29a; font-size: 12px; font-weight: 700; }
+.key.wide { flex: 1.5; background: #cfd6d0; }
+.key.space { flex: 4; background: #fff; }
+
+/* Settings */
+.settings-screen { background: #f6f8f4; }
+.settings-top { height: 62px; flex: 0 0 62px; display: flex; align-items: center; gap: 10px; padding: 0 13px; border-bottom: 1px solid #d7dfd5; background: #fff; }
+.settings-top h2 { margin: 0; font-size: 20px; font-weight: 850; }
+.back-button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: #edf3ea; color: var(--forest-900); font-size: 24px; font-weight: 800; }
+.settings-body { flex: 1 1 auto; min-height: 0; padding: 15px 14px 14px; overflow: auto; }
+.settings-section { margin-bottom: 15px; }
+.settings-section h3 { margin: 0 0 7px 4px; color: #47574b; font-size: 12px; font-weight: 850; letter-spacing: .03em; }
+.settings-group { overflow: hidden; border: 1px solid #cbd6ca; border-radius: 15px; background: #fff; }
+.setting-row { min-height: 62px; display: flex; align-items: center; gap: 11px; padding: 8px 12px; border-bottom: 1px solid #e0e6df; }
+.setting-row:last-child { border-bottom: 0; }
+.setting-symbol { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; background: #edf4e9; color: var(--forest-800); font-size: 17px; font-weight: 800; }
+.setting-copy { min-width: 0; flex: 1; }
+.setting-copy strong { display: block; font-size: 14px; line-height: 1.35; }
+.setting-copy small { display: block; overflow: hidden; color: #526155; font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.setting-value { max-width: 92px; overflow: hidden; color: #405244; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.chevron { color: #4d6051; font-size: 20px; font-weight: 700; }
+.radio-mini { width: 19px; height: 19px; flex: 0 0 19px; display: grid; place-items: center; border: 2px solid #69786c; border-radius: 50%; }
+.radio-mini.on { border-color: var(--forest-700); }
+.radio-mini.on::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--forest-700); }
+.logout { width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid var(--red); border-radius: 14px; background: #fff; color: var(--red-dark); font: 800 15px var(--font); }
+.settings-foot { margin-top: 12px; color: #546255; font-size: 11px; text-align: center; }
+
+.token-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0 24px; border-top: 1px solid var(--line); }
+.token-block { padding: 17px 0 20px; border-bottom: 1px solid var(--line); }
+.token-block h3 { margin: 0 0 10px; font-size: 14px; }
+.token-block p { margin: 0; color: #39493e; font-size: 12px; line-height: 1.75; }
+.swatches { display: flex; gap: 6px; margin: 9px 0; }
+.swatch { width: 30px; height: 25px; border: 1px solid rgba(23,37,27,.18); border-radius: 5px; }
+.swatch.s1 { background: #174126; }.swatch.s2 { background: #28683b; }.swatch.s3 { background: #f1f6ed; }.swatch.s4 { background: #b3261e; }.swatch.s5 { background: #fff1c2; }
+.spec-row { display: grid; grid-template-columns: 145px 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.65; }
+.spec-row strong { color: var(--forest-900); }
+.closing { margin-top: 32px; padding-top: 15px; border-top: 2px solid var(--forest-900); color: #46564a; font-size: 12px; line-height: 1.65; }
+@media (max-width: 800px) {
+  .page { padding: 30px 18px 52px; }
+  .audit-list, .ia-layout, .token-grid { grid-template-columns: 1fr; }
+  .section-head { align-items: start; flex-direction: column; gap: 7px; }
+  .mockups { grid-template-columns: 1fr; justify-items: center; gap: 36px; }
+  .shot { width: 360px; }
+}
+@media (max-width: 390px) {
+  .page { padding-right: 12px; padding-left: 12px; }
+  .device { transform-origin: top left; }
+  .shot { width: 100%; }
+}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="eyebrow">GTRACK · FIELD COLLECTION · UI AUDIT</p>
+      <h1>把地图留给现场，<br>把操作留在手边。</h1>
+      <p class="lead">面向护林员与林业调查员的外业采集界面重整。以地图为工作画布，将点位与轨迹放到拇指触达区，把账号、底图设置与密钥收纳到设置页。</p>
+      <div class="hero-meta"><span>竖屏 360 × 780 设计稿</span><span>Material 3 浅色主题</span><span>离线与强光使用优先</span></div>
+    </header>
+
+    <section aria-labelledby="audit-title">
+      <div class="section-head"><h2 id="audit-title">审计结论摘要</h2><p>按现场操作影响从高到低排序 · 8 项</p></div>
+      <div class="audit-list">
+        <div class="audit-item"><span class="audit-number">01</span><span class="severity">严重</span><p>轨迹录制状态只体现在按钮文案和系统通知里，应用内缺少醒目的持续状态提示与里程、时长信息。</p></div>
+        <div class="audit-item"><span class="audit-number">02</span><span class="severity">严重</span><p>顶部横栏把账号、底图、天地图密钥、轨迹和退出并排，五类不同层级的操作挤在一行。</p></div>
+        <div class="audit-item"><span class="audit-number">03</span><span class="severity">严重</span><p>小号按钮和窄间距不适合戴手套或单手操作，外业高频动作容易点错。</p></div>
+        <div class="audit-item"><span class="audit-number">04</span><span class="severity">高</span><p>打点使用居中对话框，软键盘出现后保存与取消的位置不稳定，容易造成误触。</p></div>
+        <div class="audit-item"><span class="audit-number">05</span><span class="severity">高</span><p>半透明黑色顶栏与地图叠放，强光下文字和地图内容都更难辨认。</p></div>
+        <div class="audit-item"><span class="audit-number">06</span><span class="severity mid">中</span><p>退出登录与底图、轨迹等高频操作处于同一视觉层级，增加误退出风险。</p></div>
+        <div class="audit-item"><span class="audit-number">07</span><span class="severity mid">中</span><p>左下角状态文字混合提示语和打点结果，信息归属不清，也容易与地图地物标签混淆。</p></div>
+        <div class="audit-item"><span class="audit-number">08</span><span class="severity low">一般</span><p>底图切换与天地图密钥入口没有形成清楚的“现场切换 / 低频配置”关系。</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="ia-title">
+      <div class="section-head"><h2 id="ia-title">信息架构</h2><p>地图是一屏工作台，主操作固定在拇指区</p></div>
+      <div class="ia-layout">
+        <div class="ia-tree" aria-label="文字版信息架构图">
+          <div class="ia-node root"><strong>Gtrack 外业采集</strong><small>本地账号登录 / 注册</small></div>
+          <div class="ia-node"><strong>地图工作台 · 默认首页</strong><small>地图画布：OSM 矢量底图 / 天地图影像</small></div>
+          <div class="ia-children">
+            <div class="ia-node"><strong>地图上沿 · 轻量地图控件</strong><small>底图切换 · 定位</small></div>
+            <div class="ia-node"><strong>地图主体 · 浏览与长按</strong><small>地图拖动、缩放；长按打开点位编辑 sheet</small></div>
+            <div class="ia-node"><strong>底部主操作区 · 高频</strong><small>记录点位 · 开始轨迹 / 录制中状态、里程、时长与停止</small></div>
+          </div>
+          <div class="ia-node"><strong>设置页 · 低频与账户操作</strong><small>账号信息 / 退出登录 · 底图选择 · 天地图密钥 · 关于</small></div>
+        </div>
+        <div class="ia-notes">
+          <div class="ia-note"><b>一屏地图，避免任务跳转</b><p>地图保持主视图；点位和轨迹都从底部直接开始，录制期间地图仍可见，现场人员不必在多级页面里找常用动作。</p></div>
+          <div class="ia-note"><b>高频区贴近拇指与手套</b><p>底部主按钮至少 64 dp，地图定位至少 56 dp；按下区有明确边界和实色背景，减少强光、颠簸与戴手套时的误触。</p></div>
+          <div class="ia-note"><b>低频项集中，危险操作后置</b><p>天地图密钥、账号资料与退出登录进入设置页；退出采用单独的红色描边操作，不与记录动作并列。</p></div>
+          <div class="ia-note"><b>地图上只留即时控件</b><p>现场切换底图和定位仍可从地图快速触达；在设置页提供同一底图的明确选择与密钥入口，配置与使用关系清楚。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="screens-title">
+      <div class="section-head"><h2 id="screens-title">高保真设计稿</h2><p>6 个手机界面 · 每框 360 × 780 · 地图为 CSS 示意底图</p></div>
+      <div class="mockups">
+        <figure class="shot">
+          <figcaption class="shot-label"><b>01 / AUTH</b><h3>登录 / 注册</h3></figcaption>
+          <div class="device"><div class="screen auth-screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="auth-content">
+              <div class="auth-brand"><span class="brand-mark">⌁</span><div><h2>Gtrack</h2><p>林草外业采集工具</p></div></div>
+              <p class="auth-intro">欢迎回来</p>
+              <div class="segmented"><span class="selected">登录</span><span>注册新账号</span></div>
+              <div class="field"><label>用户名</label><div class="input-box"><span class="placeholder">请输入本地账号</span><span class="input-icon">♙</span></div></div>
+              <div class="field"><label>密码</label><div class="input-box"><span class="placeholder">请输入密码</span><span class="input-icon">◉</span></div></div>
+              <button class="auth-submit">登录</button>
+              <div class="local-note"><b>本地账号</b><span>账号信息保存在本机，用于进入外业采集工作台。</span></div>
+            </div>
+            <div class="auth-footer">林草资源 · 现场记录</div>
+          </div></div>
+          <ul class="note-list"><li>登录与注册共用一张表单，用分段切换减少入口和页面重复。</li><li>输入框与主按钮高度超过触控下限，减少户外键入误触。（对应审计 03）</li></ul>
+        </figure>
+
+        <figure class="shot">
+          <figcaption class="shot-label"><b>02 / MAP</b><h3>主界面 · 默认态</h3></figcaption>
+          <div class="device"><div class="screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="appbar"><div class="app-title"><span class="brand-mark">⌁</span><span>Gtrack</span></div><span class="icon-button" aria-label="设置">⚙</span></div>
+            <div class="map-area">
+              <div class="map-river"></div><div class="wood one"></div><div class="wood two"></div>
+              <span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span>
+              <div class="map-controls"><span class="layer-pill"><span class="layer-symbol">▱</span>底图 · OSM　⌄</span><span class="locate-float">◎</span></div>
+              <span class="map-footnote">OSM 矢量底图</span>
+            </div>
+            <div class="map-dock">
+              <div class="map-state"><span class="status-dot"></span><span>定位已就绪</span><span class="tail">长按地图可记录点位</span></div>
+              <div class="action-row"><button class="big-action"><span class="action-icon">＋</span>记录点位</button><button class="big-action secondary"><span class="action-icon">◉</span>开始轨迹</button></div>
+            </div>
+          </div></div>
+          <ul class="note-list"><li>账号与退出不占地图顶栏；齿轮进入设置。（对应审计 02、06）</li><li>白底图层选择、定位控件和不透明底部操作区在强光下保持清晰。（对应审计 05、08）</li><li>两项高频动作固定在底部，主触控区为 64 dp。（对应审计 03、07）</li></ul>
+        </figure>
+
+        <figure class="shot">
+          <figcaption class="shot-label"><b>03 / POINT</b><h3>打点编辑 · 键盘展开</h3></figcaption>
+          <div class="device"><div class="screen edit-screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="edit-map-preview"><span class="map-label">北山林场 · 选择位置</span><span class="map-label" style="left:58%;top:60%">长按位置</span></div>
+            <div class="sheet">
+              <span class="sheet-grab"></span>
+              <div class="sheet-header"><h3>记录点位</h3><span class="sheet-close">×</span></div>
+              <div class="sheet-fields">
+                <div class="field"><label>标题</label><div class="input-box">水源点 01</div></div>
+                <div class="field"><label>备注</label><div class="input-box multiline">北坡沟谷，现场查看</div></div>
+              </div>
+              <p class="sheet-guidance">位置已按长按处标记，可补充标题和备注。</p>
+              <div class="sheet-save"><button>保存点位</button></div>
+              <div class="keyboard" aria-label="示意键盘">
+                <div class="key-row"><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span class="key">5</span><span class="key">6</span><span class="key">7</span><span class="key">8</span><span class="key">9</span><span class="key">0</span></div>
+                <div class="key-row"><span class="key">Q</span><span class="key">W</span><span class="key">E</span><span class="key">R</span><span class="key">T</span><span class="key">Y</span><span class="key">U</span><span class="key">I</span><span class="key">O</span><span class="key">P</span></div>
+                <div class="key-row"><span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="key">F</span><span class="key">G</span><span class="key">H</span><span class="key">J</span><span class="key">K</span><span class="key">L</span></div>
+                <div class="key-row"><span class="key wide">?123</span><span class="key">中/英</span><span class="key space">空格</span><span class="key">，</span><span class="key wide">⌫</span></div>
+              </div>
+            </div>
+          </div></div>
+          <ul class="note-list"><li>从地图底部上拉 sheet，地图位置仍露出一段作上下文。</li><li>保存按钮固定在键盘上沿，不随输入内容滚出可视区。（对应审计 04）</li><li>表单只保留已有的标题和文字备注字段。</li></ul>
+        </figure>
+
+        <figure class="shot">
+          <figcaption class="shot-label"><b>04 / RECORDING</b><h3>轨迹录制中</h3></figcaption>
+          <div class="device"><div class="screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="appbar"><div class="app-title"><span class="brand-mark">⌁</span><span>Gtrack</span></div><span class="icon-button" aria-label="设置">⚙</span></div>
+            <div class="track-banner"><div class="track-banner-top"><span class="recording-label"><i class="rec-dot"></i>正在记录轨迹</span><span style="font-size:12px;font-weight:700">后台记录中</span></div><div class="track-stats"><span>里程　<b>1.24 km</b></span><span>时长　<b>00:18:32</b></span></div></div>
+            <div class="map-area"><div class="map-river"></div><div class="wood one"></div><div class="wood two"></div><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span><div style="position:absolute;left:33%;top:38%;width:4px;height:170px;border-left:4px dashed #b3261e;transform:rotate(35deg);filter:drop-shadow(0 1px white)"></div><span class="locate-float" style="position:absolute;right:12px;top:12px">◎</span></div>
+            <div class="stop-dock"><button class="stop-button"><span class="stop-square"></span>停止轨迹</button></div>
+          </div></div>
+          <ul class="note-list"><li>红色整幅状态条持续显示录制状态、里程与时长。（对应审计 01）</li><li>高对比停止按钮固定在底部，录制状态下操作含义直接。</li><li>轨迹路径用红色虚线叠在地图上，地图仍为主要工作画布。</li></ul>
+        </figure>
+
+        <figure class="shot">
+          <figcaption class="shot-label"><b>05 / SETTINGS</b><h3>设置页</h3></figcaption>
+          <div class="device"><div class="screen settings-screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="settings-top"><span class="back-button">‹</span><h2>设置</h2></div>
+            <div class="settings-body">
+              <div class="settings-section"><h3>账号</h3><div class="settings-group">
+                <div class="setting-row"><span class="setting-symbol">♙</span><span class="setting-copy"><strong>当前账号</strong><small>本地账号</small></span><span class="setting-value">test01</span></div>
+                <div class="setting-row"><span class="setting-symbol">⇥</span><span class="setting-copy"><strong>退出登录</strong><small>返回登录页</small></span><span class="chevron">›</span></div>
+              </div></div>
+              <div class="settings-section"><h3>地图</h3><div class="settings-group">
+                <div class="setting-row"><span class="setting-symbol">▱</span><span class="setting-copy"><strong>底图</strong><small>选择地图显示方式</small></span><span class="setting-value">OSM 矢量</span><span class="chevron">›</span></div>
+                <div class="setting-row"><span class="setting-symbol">⌘</span><span class="setting-copy"><strong>天地图密钥</strong><small>用于加载天地图影像</small></span><span class="setting-value">未配置</span><span class="chevron">›</span></div>
+              </div></div>
+              <div class="settings-section"><h3>关于</h3><div class="settings-group">
+                <div class="setting-row"><span class="setting-symbol">ⓘ</span><span class="setting-copy"><strong>关于 Gtrack</strong><small>林草外业采集工具</small></span><span class="chevron">›</span></div>
+              </div></div>
+              <button class="logout">⇥　退出登录</button>
+              <p class="settings-foot">Gtrack · 外业采集</p>
+            </div>
+          </div></div>
+          <ul class="note-list"><li>低频配置与账号集中收纳，地图首页不再堆叠设置项。（对应审计 02、08）</li><li>退出放在设置页底部，并采用红色描边，降低误触。（对应审计 06）</li><li>底图选择与密钥入口相邻，配置关系清楚。</li></ul>
+        </figure>
+
+        <figure class="shot">
+          <figcaption class="shot-label"><b>06 / SAVED</b><h3>打点后 · 地图态</h3></figcaption>
+          <div class="device"><div class="screen">
+            <div class="system-bar"><span>09:41</span><span class="sys-right"><span>●●●</span><span class="signal">▂▄▆</span><span class="battery"></span></span></div>
+            <div class="appbar"><div class="app-title"><span class="brand-mark">⌁</span><span>Gtrack</span></div><span class="icon-button" aria-label="设置">⚙</span></div>
+            <div class="map-area"><div class="map-river"></div><div class="wood one"></div><div class="wood two"></div><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span><div class="pin"><span class="pin-label">水源点 01</span><span class="pin-head"><span>＋</span></span></div><div class="map-controls"><span class="layer-pill"><span class="layer-symbol">▱</span>底图 · OSM　⌄</span><span class="locate-float">◎</span></div></div>
+            <div class="map-dock"><div class="saved-state"><span class="saved-icon">✓</span><span class="saved-copy"><strong>最近记录 · 水源点 01</strong><small>北坡沟谷，现场查看</small></span><span class="saved-time">已保存</span></div><div class="action-row"><button class="big-action"><span class="action-icon">＋</span>记录点位</button><button class="big-action secondary"><span class="action-icon">◉</span>开始轨迹</button></div></div>
+          </div></div>
+          <ul class="note-list"><li>已保存点位用地图标注直接定位，名称与编辑标题一致。</li><li>最近记录进入不透明底部状态区，与地图地名和临时提示分开。（对应审计 07）</li><li>记录完成后仍可直接发起下一次点位或轨迹采集。</li></ul>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="tokens-title">
+      <div class="section-head"><h2 id="tokens-title">设计令牌与组件规范</h2><p>高对比、清楚的状态色、可以戴手套操作</p></div>
+      <div class="token-grid">
+        <div class="token-block"><h3>配色 / 林草浅色</h3><div class="swatches"><span class="swatch s1"></span><span class="swatch s2"></span><span class="swatch s3"></span><span class="swatch s4"></span><span class="swatch s5"></span></div><p>主色森林绿 #174126 / #28683B；背景近白 #F7F8F3；正文 #17251B；录制状态 #B3261E 配白字；定位正常用深绿，不以浅灰叠字承载关键信息。</p></div>
+        <div class="token-block"><h3>字号下限</h3><p>关键操作与状态 ≥16 sp；正文 14 sp 起；辅助说明与地名 12 sp 起，强光场景尽量使用更深的前景色。纯装饰图标不低于 20 sp。</p></div>
+        <div class="token-block"><h3>触控目标</h3><p>所有可点控件至少 48 × 48 dp；手套高频项至少 64 × 64 dp。记录点位、开始 / 停止轨迹使用 64 dp 高主按钮；定位按钮 56 dp。</p></div>
+        <div class="token-block"><h3>对比与表面</h3><p>避免半透明灰字压在地图上；操作控件使用白色或实色底和清晰边界。红色只表示轨迹录制状态或停止操作，减少状态歧义。</p></div>
+      </div>
+      <div class="spec-row"><strong>主按钮</strong><span>高度 64 dp，森林绿实底 / 白字；停止轨迹使用录制红底 / 白字；圆角 16–18 dp，同一操作保持稳定位置与名称。</span></div>
+      <div class="spec-row"><strong>状态条</strong><span>独立于地图标签，使用不透明色面；轨迹中固定显示红色状态、累计里程、时长和停止操作。点位保存后显示最近记录标题与备注摘要。</span></div>
+      <div class="spec-row"><strong>点位 sheet</strong><span>底部 sheet 保留地图上下文；键盘出现时 sheet 随 IME 缩至可视区，保存按钮固定在键盘正上方并保持至少 54 dp 高，字段仅包含标题和文字备注。</span></div>
+      <div class="spec-row"><strong>地图控件</strong><span>图层选择用有文字标签的白底按钮；定位按钮独立、至少 56 dp；长按地图仍可直接进入点位编辑，不新增采集流程。</span></div>
+    </section>
+    <footer class="closing">设计范围：仅重排登录、地图浏览、点位标题与备注、轨迹记录、天地图密钥、底图选择与退出登录的现有信息架构和界面。底图示意使用 CSS 绘制，界面未引用外部图片或资源。</footer>
+  </main>
+</body>
+</html>

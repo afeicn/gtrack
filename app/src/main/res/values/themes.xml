@@ -1,4 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Gtrack" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Theme.Gtrack" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/green</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/green_bright</item>
+        <item name="colorError">@color/record</item>
+        <item name="android:colorBackground">@color/warm_white</item>
+        <item name="colorSurface">@color/cream</item>
+        <item name="android:statusBarColor">@color/forest</item>
+        <item name="android:navigationBarColor">@color/forest</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Gtrack.Auth">
+        <item name="android:windowBackground">@drawable/bg_auth</item>
+    </style>
+
+    <style name="Theme.Gtrack.Settings">
+        <item name="android:windowBackground">@color/warm_white</item>
+        <item name="android:statusBarColor">@color/warm_white</item>
+        <item name="android:navigationBarColor">@color/warm_white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

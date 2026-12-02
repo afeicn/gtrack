@@ -34,9 +34,15 @@ class TrackService : Service(), LocationListener {
         const val NOTIF_ID = 42
 
         @Volatile var recordingTrackId: Long? = null
+        @Volatile var recordingStartedAt: Long = 0L
+        @Volatile var currentDistanceM: Double = 0.0
 
         /** UI 派发 START 前同步标记，避免 startService 异步导致按钮态错乱 */
-        fun markStarting(id: Long) { recordingTrackId = id }
+        fun markStarting(id: Long) {
+            recordingTrackId = id
+            recordingStartedAt = System.currentTimeMillis()
+            currentDistanceM = 0.0
+        }
 
         fun haversine(a: Location, b: Location): Double = a.distanceTo(b).toDouble()
     }
@@ -69,6 +75,8 @@ class TrackService : Service(), LocationListener {
     private fun startRecording() {
         startForeground(NOTIF_ID, buildNotification("轨迹记录中"))
         recordingTrackId = trackId
+        recordingStartedAt = System.currentTimeMillis()
+        currentDistanceM = 0.0
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         try {
             locationManager?.requestLocationUpdates(
@@ -81,6 +89,8 @@ class TrackService : Service(), LocationListener {
         locationManager = null
         if (trackId > 0) Db.endTrack(trackId, distanceM)
         recordingTrackId = null
+        recordingStartedAt = 0L
+        currentDistanceM = 0.0
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -95,6 +105,7 @@ class TrackService : Service(), LocationListener {
         val prev = lastLoc
         if (prev != null && haversine(prev, loc) < 2.0) return
         if (prev != null) distanceM += haversine(prev, loc)
+        currentDistanceM = distanceM
         lastLoc = loc
         Db.addTrackPoint(trackId, loc.latitude, loc.longitude,
             if (loc.hasAltitude()) loc.altitude else null,

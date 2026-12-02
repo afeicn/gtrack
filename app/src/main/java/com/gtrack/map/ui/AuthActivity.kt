@@ -11,14 +11,33 @@ import com.gtrack.map.databinding.ActivityAuthBinding
 class AuthActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityAuthBinding
+    private var modeLogin = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityAuthBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnLogin.setOnClickListener { attempt(login = true) }
-        binding.btnRegister.setOnClickListener { attempt(login = false) }
+        binding.segLogin.setOnClickListener { setMode(true) }
+        binding.segRegister.setOnClickListener { setMode(false) }
+        binding.btnSubmit.setOnClickListener { attempt(modeLogin) }
+        binding.etPassword.setOnEditorActionListener { _, _, _ ->
+            attempt(modeLogin); true
+        }
+    }
+
+    private fun setMode(login: Boolean) {
+        modeLogin = login
+        binding.segLogin.setBackgroundResource(
+            if (login) com.gtrack.map.R.drawable.bg_segment_sel else 0)
+        binding.segRegister.setBackgroundResource(
+            if (login) 0 else com.gtrack.map.R.drawable.bg_segment_sel)
+        binding.segLogin.setTextColor(getColor(com.gtrack.map.R.color.ink))
+        binding.segLogin.setTypeface(null, android.graphics.Typeface.BOLD)
+        binding.segRegister.setTextColor(getColor(com.gtrack.map.R.color.muted))
+        binding.segRegister.setTypeface(null, android.graphics.Typeface.NORMAL)
+        binding.tvSheetTitle.text = if (login) "欢迎回来" else "创建本地账号"
+        binding.btnSubmit.text = if (login) "登录并进入地图" else "注册并进入地图"
     }
 
     private fun attempt(login: Boolean) {

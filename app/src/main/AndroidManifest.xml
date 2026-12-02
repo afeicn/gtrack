@@ -28,7 +28,14 @@
 
         <activity
             android:name=".ui.AuthActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Gtrack.Auth" />
+
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Gtrack.Settings" />
 
         <service
             android:name=".track.TrackService"

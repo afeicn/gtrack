@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v3.1 设计令牌：深色林地航片 + 奶白浮层 + 亮绿/暖橙克制点缀 -->
+    <color name="forest">#17201D</color>
+    <color name="forest_deep">#0F1714</color>
+    <color name="green">#4B8036</color>
+    <color name="green_bright">#6DB342</color>
+    <color name="green_tint">#EAF2E3</color>
+    <color name="amber">#F2B137</color>
+    <color name="record">#C64037</color>
+    <color name="record_tint">#FCE9E6</color>
+    <color name="cream">#FFFEFA</color>
+    <color name="warm_white">#F7F5F0</color>
+    <color name="ink">#16181A</color>
+    <color name="ink_soft">#28402F</color>
+    <color name="muted">#626C64</color>
+    <color name="outline">#DFDED6</color>
+    <color name="white">#FFFFFF</color>
+    <color name="scrim">#66101A15</color>
+</resources>

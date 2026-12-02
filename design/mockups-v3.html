@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Gtrack · 外业采集界面设计 v3</title>
+<style>
+:root{
+  --ink:#171A19;--ink-2:#303734;--muted:#58615C;--paper:#F1F0EB;--surface:#FFFEFA;--surface-2:#F7F6F0;
+  --line:#DFDED6;--line-strong:#C8C9BF;--green:#4B8036;--green-vivid:#6DB342;--green-deep:#365A3D;--green-soft:#E8F1E2;
+  --amber:#F2B137;--amber-soft:#FFF1D2;--record:#C64037;--record-soft:#FCE9E6;
+  --map-0:#182522;--map-1:#263B35;--map-2:#405844;--map-3:#738061;--map-road:#D3C6A4;--map-water:#668C8E;
+  --shadow-card:0 14px 34px rgba(18,26,23,.18),0 3px 9px rgba(18,26,23,.10);
+  --shadow-float:0 8px 22px rgba(9,18,16,.30),0 2px 5px rgba(9,18,16,.18);
+  --sans:"MiSans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"Roboto Mono","SFMono-Regular","Cascadia Code",Consolas,monospace;
+  --r-card:28px;--r-control:20px;--r-input:16px;--r-pill:999px;
+}
+*{box-sizing:border-box}
+html{background:var(--paper);scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 88% 0%,rgba(98,128,83,.09),transparent 32rem),var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F2B137;outline-offset:3px}
+.page{width:min(1320px,100%);margin:0 auto;padding:48px 36px 72px}
+.hero{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:end;padding:6px 0 30px;border-bottom:1px solid var(--line)}
+.kicker,.section-kicker{margin:0 0 12px;color:var(--green-deep);font:750 11px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.hero h1{margin:0;font-size:clamp(38px,5vw,62px);font-weight:800;line-height:1.05;letter-spacing:-.055em}
+.hero h1 span{color:var(--green-deep)}
+.hero-copy{max-width:440px;justify-self:end;margin:0 0 2px;color:var(--ink-2);font-size:15px;line-height:1.8}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hero-meta span{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid #D6D7CE;border-radius:var(--r-pill);background:rgba(255,254,250,.74);color:var(--ink-2);font-size:11px;font-weight:700}
+.hero-meta i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+section{padding-top:38px}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:22px;margin-bottom:18px}
+.section-head h2{margin:0;font-size:25px;line-height:1.2;font-weight:780;letter-spacing:-.035em}
+.section-head p{max-width:540px;margin:0;color:var(--muted);font-size:12px;line-height:1.65;text-align:right}
+.reference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.reference-card{padding:21px 22px 20px;border:1px solid var(--line);border-radius:26px;background:rgba(255,254,250,.9);box-shadow:0 6px 18px rgba(18,26,23,.06)}
+.ref-title{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.ref-index{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#202B28;color:#fff;font:700 11px var(--mono)}
+.ref-title h3{margin:0;font-size:17px;letter-spacing:-.02em}
+.ref-sub{margin:-4px 0 12px 45px;color:var(--muted);font-size:11px}
+.ref-observations{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.ref-observations li{padding-left:14px;position:relative;color:#303734;font-size:12px;line-height:1.65}
+.ref-observations li:before{position:absolute;left:0;top:.67em;width:5px;height:5px;border-radius:50%;background:var(--green);content:""}
+.ref-swatches{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 2px 45px}
+.ref-swatch{display:inline-flex;align-items:center;gap:6px;padding:4px 7px 4px 4px;border:1px solid rgba(23,26,25,.09);border-radius:999px;background:#fff;font:9px var(--mono);color:#303734}
+.ref-swatch i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.1)}
+.spec-table-wrap{overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--surface);box-shadow:0 6px 18px rgba(18,26,23,.05)}
+.spec-table{width:100%;border-collapse:collapse;text-align:left}
+.spec-table th,.spec-table td{padding:13px 16px;border-bottom:1px solid #ECEBE5;vertical-align:top;font-size:12px;line-height:1.65}
+.spec-table th{width:150px;background:#F5F4EE;color:#28312D;font-size:11px;font-weight:800;letter-spacing:.04em}
+.spec-table tr:last-child th,.spec-table tr:last-child td{border-bottom:0}
+.spec-table td{color:#3B433F}
+.spec-table code,.impl-table code{font:11px var(--mono);color:#294833}
+.token-board{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:12px}
+.token-card{min-height:180px;padding:17px 18px;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.token-card h3{margin:0 0 13px;color:#29312D;font-size:11px;font-weight:800;letter-spacing:.08em}
+.swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.swatch{display:grid;grid-template-rows:42px auto;gap:6px;min-width:0}
+.swatch i{display:block;border:1px solid rgba(23,26,25,.12);border-radius:11px}
+.swatch small{color:#46504A;font:9px/1.3 var(--mono);overflow-wrap:anywhere}
+.type-samples{display:grid;gap:6px}
+.type-samples div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid #ECEBE5;padding-bottom:5px}
+.type-samples small{color:var(--muted);font:9px var(--mono);white-space:nowrap}
+.shape-sample{display:flex;align-items:center;gap:11px;margin:3px 0 12px}
+.shape-chip,.shadow-chip{width:62px;height:48px}
+.shape-chip{border:1px solid #CED3C9;border-radius:24px;background:var(--green-soft)}
+.shadow-chip{border:1px solid rgba(23,26,25,.06);border-radius:22px;background:#fff;box-shadow:var(--shadow-card)}
+.token-copy{margin:0;color:#46504A;font-size:10px;line-height:1.55}
+.touch-sample{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.touch-dot{position:relative;display:grid;place-items:center;width:72px;height:72px;flex:0 0 72px;border:1px dashed #86a08c;border-radius:26px}
+.touch-dot::before{content:"56";display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--green);color:#fff;font-size:11px;font-weight:800}
+.touch-sample p{margin:0;color:#343D38;font-size:10px;line-height:1.5}
+.mock-grid{display:grid;grid-template-columns:repeat(3,360px);justify-content:space-between;gap:38px 24px;align-items:start}
+.shot{width:360px;max-width:100%;margin:0}
+.shot-label{display:flex;align-items:baseline;gap:10px;min-height:31px;margin:0 0 10px}
+.shot-label b{color:var(--green-deep);font:700 10px var(--mono);letter-spacing:.11em}
+.shot-label h3{margin:0;font-size:16px;font-weight:760;letter-spacing:-.02em}
+.device{width:360px;height:780px;max-width:100%;padding:6px;overflow:hidden;border:1px solid #25302B;border-radius:40px;background:#17201D;box-shadow:0 24px 58px rgba(15,23,20,.23),0 3px 10px rgba(15,23,20,.12)}
+.screen{position:relative;width:100%;height:100%;overflow:hidden;border-radius:32px;background:var(--surface);isolation:isolate}
+.notes{display:grid;gap:6px;margin:11px 4px 0;padding:0;list-style:none}
+.notes li{display:grid;grid-template-columns:18px 1fr;gap:8px;color:#39423D;font-size:11px;line-height:1.55}
+.notes b{padding-top:1px;color:var(--green-deep);font:700 10px var(--mono)}
+.icon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon.sm{width:18px;height:18px}.icon.lg{width:25px;height:25px}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.sys-status{position:absolute;z-index:8;top:0;left:0;right:0;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;color:#fff;font-size:10px;font-weight:750;text-shadow:0 1px 5px rgba(0,0,0,.65)}
+.sys-icons{display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.02em}
+/* CSS-drawn forest aerial: canopy patches, contour rings, forestry roads and a narrow stream. */
+.map-canvas{position:absolute;inset:0;overflow:hidden;isolation:isolate;background-color:var(--map-1);background-image:
+  radial-gradient(ellipse at 12% 20%,rgba(116,132,91,.76) 0 5%,transparent 19%),
+  radial-gradient(ellipse at 34% 13%,rgba(79,105,71,.92) 0 8%,transparent 21%),
+  radial-gradient(ellipse at 72% 16%,rgba(120,133,90,.67) 0 7%,transparent 22%),
+  radial-gradient(ellipse at 90% 33%,rgba(71,101,68,.92) 0 9%,transparent 24%),
+  radial-gradient(ellipse at 13% 53%,rgba(73,105,70,.9) 0 11%,transparent 27%),
+  radial-gradient(ellipse at 53% 57%,rgba(107,122,83,.75) 0 8%,transparent 24%),
+  radial-gradient(ellipse at 82% 73%,rgba(89,112,72,.88) 0 11%,transparent 26%),
+  radial-gradient(ellipse at 22% 88%,rgba(113,129,85,.72) 0 9%,transparent 22%),
+  linear-gradient(135deg,#243934 0%,#31463A 38%,#263A34 69%,#1D302E 100%)}
+.map-canvas:before{position:absolute;z-index:0;inset:-8%;content:"";opacity:.48;background:repeating-radial-gradient(ellipse at 30% 42%,transparent 0 17px,rgba(208,200,162,.20) 18px 19px,transparent 20px 33px);transform:rotate(-13deg)}
+.map-canvas:after{position:absolute;z-index:2;inset:0;pointer-events:none;content:"";background:linear-gradient(180deg,rgba(8,17,16,.30),transparent 28%,rgba(8,17,16,.07) 67%,rgba(8,17,16,.24))}
+.canopy{position:absolute;z-index:1;border:1px solid rgba(202,199,158,.08);border-radius:48% 52% 41% 59% / 42% 46% 54% 58%;background-color:#52694B;background-image:
+ radial-gradient(ellipse at 20% 22%,rgba(172,170,119,.56) 0 7%,transparent 12%),radial-gradient(ellipse at 49% 31%,rgba(137,156,103,.44) 0 10%,transparent 16%),radial-gradient(ellipse at 75% 28%,rgba(163,163,110,.34) 0 8%,transparent 14%),radial-gradient(ellipse at 34% 67%,rgba(28,55,42,.55) 0 11%,transparent 19%),radial-gradient(ellipse at 71% 74%,rgba(31,59,44,.5) 0 10%,transparent 18%);box-shadow:inset 0 0 25px rgba(15,27,23,.32)}
+.canopy.a{top:10%;left:-8%;width:48%;height:26%;transform:rotate(-16deg)}
+.canopy.b{top:29%;right:-12%;width:52%;height:25%;transform:rotate(12deg);background-color:#455F46}
+.canopy.c{bottom:12%;left:16%;width:48%;height:23%;transform:rotate(8deg);background-color:#405A43}
+.canopy.d{top:60%;left:-13%;width:31%;height:21%;transform:rotate(-28deg);background-color:#5C704C}
+.canopy.e{top:5%;right:13%;width:25%;height:17%;transform:rotate(25deg);background-color:#6A7950}
+.clearcut{position:absolute;z-index:1;border-radius:48% 52% 38% 62%;background:linear-gradient(140deg,rgba(172,157,116,.46),rgba(115,126,87,.32));filter:blur(1px)}
+.clearcut.a{top:41%;left:34%;width:34%;height:13%;transform:rotate(-24deg)}
+.clearcut.b{bottom:24%;right:4%;width:30%;height:11%;transform:rotate(18deg)}
+.map-road{position:absolute;z-index:1;height:13px;border:1px solid rgba(50,50,40,.52);border-radius:50%;background:linear-gradient(180deg,#776E56 0 2px,#C7B995 3px 8px,#E0D3B2 9px 10px,#6F6751 11px 13px);box-shadow:0 0 3px rgba(20,24,20,.48)}
+.map-road.main{top:39%;left:-16%;width:136%;transform:rotate(-18deg)}
+.map-road.branch{top:61%;left:34%;width:91%;height:9px;transform:rotate(37deg);opacity:.86}
+.map-road.track{top:18%;right:-18%;width:87%;height:7px;transform:rotate(52deg);opacity:.7;background:linear-gradient(180deg,#76765E 0 1px,#B9B48F 2px 5px,#666950 6px 7px)}
+.stream{position:absolute;z-index:1;top:-12%;right:27%;width:46px;height:132%;border-right:13px solid rgba(99,143,145,.83);border-radius:48%;transform:rotate(19deg);filter:drop-shadow(0 0 3px rgba(19,36,36,.55))}
+.stream:after{position:absolute;top:0;right:-9px;width:2px;height:100%;border-right:1px solid rgba(226,229,204,.53);content:""}
+.map-label{position:absolute;z-index:3;padding:4px 7px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(18,31,28,.54);color:#fff;font-size:10px;font-weight:700;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap;backdrop-filter:blur(4px)}
+.map-label.l1{top:31%;left:10%}.map-label.l2{top:18%;right:11%}.map-label.l3{bottom:25%;left:35%}.map-label.l4{top:69%;right:18%;font-size:9px}
+.map-north{position:absolute;z-index:3;top:29%;right:14px;display:grid;place-items:center;width:32px;height:32px;border:1px solid rgba(255,255,255,.66);border-radius:50%;background:rgba(255,254,250,.91);color:#26332F;font:800 9px var(--mono);box-shadow:0 3px 10px rgba(8,16,15,.2)}
+.map-stamp{position:absolute;z-index:4;bottom:13px;left:13px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border:1px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(255,254,250,.95);color:#24312C;font-size:9px;font-weight:800;box-shadow:0 3px 12px rgba(6,12,11,.22)}
+.map-stamp i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.map-header{position:absolute;z-index:7;top:34px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;height:52px;padding:0 9px 0 12px;border:1px solid rgba(255,255,255,.86);border-radius:18px;background:rgba(255,254,250,.96);color:var(--ink);box-shadow:0 8px 20px rgba(7,16,14,.2)}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand-symbol{display:grid;place-items:center;width:31px;height:31px;border-radius:11px 11px 11px 4px;background:#243D31;color:#fff}
+.brand-symbol .icon{width:20px;height:20px}
+.brand-name{font-size:14px;font-weight:850;letter-spacing:-.05em}
+.brand-sub{display:block;margin-top:1px;color:#57615B;font-size:9px;font-weight:650;letter-spacing:.02em}
+.header-tools{display:flex;align-items:center;gap:6px}
+.gps-pill{display:inline-flex;align-items:center;gap:5px;min-height:31px;padding:0 8px;border:1px solid #D8DDD3;border-radius:999px;background:#F6F8F2;color:#28332D;font-size:9px;font-weight:800;white-space:nowrap}
+.gps-pill i,.gps-mini i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(109,179,66,.15)}
+.icon-button{display:grid;place-items:center;width:38px;height:38px;border:1px solid #E1E1D9;border-radius:13px;background:#fff;color:#26312D}
+.icon-button .icon{width:19px;height:19px}
+.map-controls{position:absolute;z-index:6;right:12px;bottom:151px;display:flex;flex-direction:column;gap:8px}
+.saved-screen .map-controls{bottom:204px}
+.float-control{display:flex;width:56px;height:56px;flex:0 0 56px;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid rgba(255,255,255,.98);border-radius:18px;background:rgba(255,254,250,.97);color:#28402F;box-shadow:var(--shadow-float)}
+.tz{position:relative}
+.tz::after{content:"";position:absolute;inset:-8px;border:1px dashed rgba(255,255,255,.6);border-radius:26px;pointer-events:none}
+.tz-light::after{border-color:rgba(40,64,47,.38)}
+.float-control .icon{width:20px;height:20px}.float-control span{color:#202A25;font-size:9px;line-height:1;font-weight:800}
+.map-dock{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:11px 11px 15px;border:1px solid rgba(255,255,255,.95);border-bottom:0;border-radius:28px 28px 0 0;background:var(--surface);box-shadow:0 -10px 32px rgba(8,17,15,.23)}
+.gps-mini{display:flex;align-items:center;gap:7px;min-height:22px;color:#354039;font-size:10px;font-weight:700}
+.gps-mini i{width:7px;height:7px;flex:0 0 7px}
+.gps-mini .accuracy{margin-left:auto;color:#28332D;font:750 10px var(--mono)}
+.action-row{display:grid;grid-template-columns:1.06fr .94fr;gap:8px}
+.action-button{display:flex;min-width:0;height:56px;align-items:center;justify-content:center;gap:8px;padding:0 7px;border:0;border-radius:18px;background:var(--green);color:#fff;font-size:13px;font-weight:800;letter-spacing:-.015em;box-shadow:0 5px 12px rgba(65,119,49,.24)}
+.action-button .icon{width:21px;height:21px;flex:0 0 21px}
+.action-button.secondary{border:1px solid #D8DBD2;background:#F7F7F1;color:#25302B;box-shadow:none}
+.action-button.secondary .icon{color:#39533D}
+.pin-marker{position:absolute;z-index:4;left:53%;top:48%;display:grid;place-items:center;width:34px;height:42px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));transform:translate(-50%,-100%)}
+.pin-marker:before{position:absolute;bottom:0;width:15px;height:15px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:var(--amber);content:"";transform:rotate(-45deg)}
+.pin-marker:after{position:absolute;top:5px;width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:var(--green-vivid);content:""}
+.pin-tag{position:absolute;z-index:4;left:53%;top:calc(48% - 55px);padding:5px 9px;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,254,250,.96);color:#202923;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.22);transform:translateX(-50%)}
+.route-svg{position:absolute;z-index:3;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.route-svg path{fill:none;stroke:var(--amber);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(13,22,18,.75))}
+.route-svg circle{fill:#fff;stroke:var(--amber);stroke-width:4}
+.toast{position:absolute;z-index:7;top:48%;left:50%;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(25,36,32,.94);color:#fff;font-size:12px;font-weight:800;box-shadow:0 9px 25px rgba(0,0,0,.28);transform:translate(-50%,-50%)}
+.toast .icon{width:17px;height:17px;color:#A9D779}
+.recent-card{display:flex;align-items:center;gap:10px;min-height:66px;padding:9px 11px;border:1px solid #E9E8E1;border-radius:18px;background:#FBFAF5}
+.recent-mark{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:13px;background:var(--amber-soft);color:#5A451D}
+.recent-mark .icon{width:19px;height:19px}
+.recent-copy{min-width:0;display:grid;gap:3px}
+.recent-copy strong{overflow:hidden;color:#202823;font-size:11px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.recent-copy small{overflow:hidden;color:#535E57;font-size:9px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.recent-time{margin-left:auto;align-self:flex-start;padding-top:2px;color:#606A63;font:9px var(--mono);white-space:nowrap}
+/* Authentication: full-bleed aerial with a high-opacity warm-white form panel. */
+.auth-map{position:absolute;inset:0 0 0 0}
+.auth-map .map-canvas{inset:0}
+.auth-map .sys-status{height:30px}
+.auth-brand{position:absolute;z-index:5;top:66px;left:22px;display:flex;align-items:center;gap:10px;color:#fff}
+.auth-brand .brand-symbol{width:40px;height:40px;border:1px solid rgba(255,255,255,.35);border-radius:14px 14px 14px 5px;background:rgba(16,34,29,.68);backdrop-filter:blur(8px)}
+.auth-brand strong{display:block;font-size:18px;font-weight:850;letter-spacing:-.06em}
+.auth-brand small{display:block;margin-top:2px;color:rgba(255,255,255,.92);font-size:10px;font-weight:650;letter-spacing:.06em}
+.auth-copy{position:absolute;z-index:5;top:126px;left:23px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.4)}
+.auth-copy small{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;color:#F7C75E;font-size:9px;font-weight:850;letter-spacing:.14em}
+.auth-copy h2{margin:0;font-size:27px;line-height:1.22;font-weight:850;letter-spacing:-.05em}
+.auth-copy p{margin:8px 0 0;color:rgba(255,255,255,.9);font-size:11px;font-weight:600;line-height:1.55}
+.auth-sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;height:475px;padding:23px 20px 19px;border:1px solid rgba(255,255,255,.94);border-bottom:0;border-radius:32px 32px 0 0;background:var(--surface);box-shadow:0 -12px 34px rgba(12,22,18,.25)}
+.sheet-grab{display:block;width:38px;height:4px;margin:-11px auto 17px;border-radius:99px;background:#D3D3CB}
+.auth-eyebrow{margin:0 0 5px;color:#667067;font:800 9px var(--mono);letter-spacing:.12em}
+.auth-sheet h3{margin:0;color:#1B211D;font-size:22px;line-height:1.2;font-weight:820;letter-spacing:-.04em}
+.auth-segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;height:42px;margin:15px 0 13px;padding:4px;border:1px solid #E4E3DB;border-radius:14px;background:#F2F1EB}
+.auth-segment span{display:grid;place-items:center;border-radius:10px;color:#59635B;font-size:12px;font-weight:750}
+.auth-segment .selected{background:#fff;color:#24332A;box-shadow:0 2px 8px rgba(28,36,30,.12)}
+.form-field{display:grid;gap:6px;margin-top:10px}
+.form-field label{color:#313A34;font-size:10px;font-weight:800}
+.text-input{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 12px;border:1px solid #D8D9D1;border-radius:15px;background:#fff;color:#252D28;font-size:13px;font-weight:650}
+.text-input .icon{width:18px;height:18px;color:#687269}
+.text-input span{color:#333D36}
+.auth-submit{display:flex;width:100%;height:60px;align-items:center;justify-content:center;gap:8px;margin-top:14px;border:0;border-radius:18px;background:var(--green);color:#fff;font-size:14px;font-weight:850;box-shadow:0 5px 14px rgba(77,133,52,.23)}
+.auth-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;color:#49534C;font-size:9px;font-weight:650}
+.auth-foot i{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+/* Point sheet and keyboard */
+.point-map .map-header{top:34px}
+.point-sheet{position:absolute;z-index:8;left:0;right:0;bottom:0;height:535px;display:flex;flex-direction:column;padding:12px 16px 0;border:1px solid rgba(255,255,255,.98);border-bottom:0;border-radius:31px 31px 0 0;background:var(--surface);box-shadow:0 -12px 35px rgba(9,18,15,.32)}
+.point-sheet .sheet-grab{margin:0 auto 11px}
+.sheet-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-heading h3{margin:0;font-size:18px;font-weight:820;letter-spacing:-.03em}
+.sheet-heading p{margin:3px 0 0;color:#59635B;font-size:10px;font-weight:600}
+.close-button{display:grid;place-items:center;width:38px;height:38px;border:1px solid #E6E5DE;border-radius:13px;background:#fff;color:#344039}
+.point-fields{display:grid;gap:8px;min-height:0}
+.point-field{display:grid;gap:5px}
+.point-field label{color:#303A33;font-size:10px;font-weight:800}
+.point-field input,.point-field textarea{width:100%;border:1px solid #D7D9D0;border-radius:14px;background:#fff;color:#202923;font-size:13px;font-weight:650;padding:0 11px}
+.point-field input{height:46px}
+.point-field textarea{height:66px;resize:none;padding-top:10px;line-height:1.45}
+.point-field .hint{color:#647067;font-size:9px}
+.sheet-gps{display:flex;align-items:center;gap:6px;min-height:24px;margin:5px 0;color:#3C4A40;font-size:9px;font-weight:750}
+.sheet-gps i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.save-point{height:58px;flex:0 0 58px;margin:2px 0 7px;border:0;border-radius:17px;background:var(--green);color:#fff;font-size:13px;font-weight:850;box-shadow:0 4px 11px rgba(77,133,52,.22)}
+.keyboard{height:195px;flex:0 0 195px;margin:0 -16px;padding:8px 8px 6px;border-top:1px solid #DEDED6;background:#E8E8E3}
+.keyboard-toolbar{display:flex;justify-content:space-between;padding:0 7px 5px;color:#5D665F;font-size:8px;font-weight:700}
+.key-row{display:flex;justify-content:center;gap:4px;margin:3px 0}
+.key{display:grid;place-items:center;min-width:0;height:31px;flex:1;border:1px solid rgba(39,47,42,.07);border-radius:6px;background:#FFF;color:#242C27;font-size:11px;font-weight:650;box-shadow:0 1px 1px rgba(21,28,24,.08)}
+.key.wide{flex:1.5;background:#D7D9D4;color:#404A43;font-size:9px}
+.key.space{flex:4}
+/* Recording panel */
+.record-panel{position:absolute;z-index:7;top:99px;left:12px;right:12px;overflow:hidden;border:1px solid rgba(255,255,255,.93);border-radius:24px;background:rgba(255,254,250,.97);box-shadow:var(--shadow-card)}
+.record-topline{height:5px;background:var(--record)}
+.record-head{display:flex;align-items:center;gap:8px;padding:11px 13px 0;color:#202823;font-size:12px;font-weight:850}
+.record-dot{width:10px;height:10px;border-radius:50%;background:var(--record);box-shadow:0 0 0 5px rgba(217,77,66,.13)}
+.record-meta{margin-left:auto;color:#626B64;font-size:9px;font-weight:700}
+.record-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 11px 12px}
+.stat-box{min-width:0;padding:9px 10px 7px;border:1px solid #E7E5DC;border-radius:16px;background:#FAF9F4}
+.stat-box span{display:block;color:#5B655D;font-size:9px;font-weight:750}
+.stat-box strong{display:block;margin-top:3px;color:#171D19;font:700 23px/1.12 var(--mono);letter-spacing:-.07em;white-space:nowrap}
+.record-dock{position:absolute;z-index:6;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:11px 12px 15px;border:1px solid rgba(255,255,255,.95);border-bottom:0;border-radius:28px 28px 0 0;background:var(--surface);box-shadow:0 -10px 30px rgba(9,18,15,.25)}
+.stop-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:18px;background:var(--record);color:#fff;font-size:14px;font-weight:850;box-shadow:0 5px 13px rgba(192,55,48,.25)}
+.stop-glyph{width:14px;height:14px;border-radius:3px;background:#fff}
+.stop-caption{color:#59635B;font-size:9px;font-weight:700;text-align:center}
+/* Settings */
+.settings-screen{background:#F8F7F2}
+.settings-status{position:relative;height:27px;color:#202823;text-shadow:none;background:var(--surface)}
+.settings-header{display:flex;align-items:center;gap:10px;height:54px;padding:0 15px;border-bottom:1px solid #E7E6DF;background:var(--surface)}
+.back-button{display:grid;place-items:center;width:42px;height:42px;border:1px solid #E8E7DF;border-radius:14px;background:#fff;color:#26302B}
+.settings-header h2{margin:0;font-size:19px;font-weight:820;letter-spacing:-.03em}
+.settings-body{height:calc(100% - 81px);overflow:hidden;padding:12px 14px 12px}
+.account-card{display:flex;align-items:center;gap:11px;min-height:67px;padding:10px 12px;border:1px solid #E7E5DD;border-radius:19px;background:#fff;box-shadow:0 4px 13px rgba(22,28,24,.04)}
+.account-avatar{display:grid;place-items:center;width:41px;height:41px;border-radius:15px;background:#263D31;color:#fff;font-size:15px;font-weight:800}
+.account-card strong{display:block;color:#202823;font-size:12px;font-weight:800}
+.account-card small{display:block;margin-top:4px;color:#59635B;font-size:9px;font-weight:650}
+.settings-section{margin-top:13px}
+.settings-section h3{margin:0 0 7px 2px;color:#667067;font-size:10px;font-weight:850;letter-spacing:.06em}
+.settings-panel{overflow:hidden;border:1px solid #E5E4DC;border-radius:19px;background:#fff}
+.basemap-row{padding:10px 11px 11px;border-bottom:1px solid #ECEBE5}
+.row-title{display:flex;align-items:center;gap:8px;color:#202823;font-size:11px;font-weight:800}
+.row-title .icon{width:17px;height:17px;color:#395640}
+.row-caption{margin:4px 0 8px 25px;color:#626C64;font-size:9px;font-weight:600}
+.basemap-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;height:34px;padding:3px;border:1px solid #E4E3DC;border-radius:12px;background:#F5F4EE}
+.basemap-switch span{display:grid;place-items:center;border-radius:9px;color:#5A655D;font-size:9px;font-weight:750}
+.basemap-switch .active{background:#E7F1DE;color:#2D4B31;box-shadow:inset 0 0 0 1px rgba(90,141,59,.22)}
+.settings-key-row{padding:10px 11px 11px}
+.key-control{display:flex;align-items:center;gap:7px;margin-top:7px}
+.key-control input{min-width:0;flex:1;height:40px;padding:0 10px;border:1px solid #D9DAD2;border-radius:12px;background:#fff;color:#2B342E;font-size:10px;font-weight:650}
+.key-control button{height:40px;padding:0 12px;border:0;border-radius:12px;background:#263D31;color:#fff;font-size:10px;font-weight:800}
+.settings-row{display:flex;align-items:center;gap:9px;min-height:55px;padding:0 11px}
+.settings-row .row-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:11px;background:#F3F4EF;color:#3A5540}
+.settings-row .row-icon .icon{width:17px;height:17px}
+.settings-row strong{display:block;color:#222B25;font-size:11px;font-weight:800}
+.settings-row small{display:block;margin-top:3px;color:#606B63;font-size:9px;font-weight:600}
+.settings-row .chevron{margin-left:auto;color:#788078}
+.logout-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin-top:15px;border:1px solid #E7C8C3;border-radius:15px;background:#FFF9F8;color:#A43D35;font-size:11px;font-weight:800}
+.logout-button .icon{width:17px;height:17px}
+.settings-foot{margin:11px 0 0;color:#788078;font:8px var(--mono);letter-spacing:.12em;text-align:center}
+/* Handoff */
+.implementation{display:grid;grid-template-columns:.75fr 1.25fr;gap:14px;align-items:start}
+.impl-note{padding:20px;border:1px solid #263B32;border-radius:24px;background:#22372F;color:#fff}
+.impl-note h3{margin:0 0 9px;font-size:15px;font-weight:800}
+.impl-note p{margin:0;color:rgba(255,255,255,.91);font-size:12px;line-height:1.75}
+.impl-tag{display:inline-flex;margin-top:14px;padding:7px 9px;border:1px solid rgba(255,255,255,.2);border-radius:999px;color:#D8E7C8;font:8px var(--mono);letter-spacing:.08em}
+.impl-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.impl-table{width:100%;border-collapse:collapse;text-align:left}
+.impl-table th,.impl-table td{padding:12px 14px;border-bottom:1px solid #ECEBE5;vertical-align:top;font-size:11px;line-height:1.6}
+.impl-table th{background:#F5F4EE;color:#29322D;font-size:10px;font-weight:850;letter-spacing:.04em}
+.impl-table td:first-child{width:142px;color:#26312B;font-weight:800;white-space:nowrap}
+.impl-table td:last-child{color:#46504A}
+.impl-table tr:last-child td{border-bottom:0}
+.footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:#566059;font-size:10px;line-height:1.65}
+@media(max-width:1200px){.page{padding-right:26px;padding-left:26px}.mock-grid{grid-template-columns:repeat(2,360px);justify-content:space-evenly}.token-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:790px){.page{padding:30px 16px 48px}.hero{grid-template-columns:1fr;gap:17px}.hero-copy{justify-self:start}.section-head{align-items:start;flex-direction:column}.section-head p{text-align:left}.reference-grid,.implementation{grid-template-columns:1fr}.mock-grid{grid-template-columns:360px;justify-content:center}.token-board{grid-template-columns:1fr 1fr}.spec-table th{width:112px}}
+@media(max-width:390px){.page{padding-right:10px;padding-left:10px}.mock-grid{grid-template-columns:minmax(0,360px)}.device{width:100%;height:auto;aspect-ratio:360/780}.token-board{grid-template-columns:1fr}.spec-table th,.spec-table td{padding:10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M19.5 4.5C12 4.2 6.5 6.4 5 11.4c-1.1 3.8 1.2 7.1 4.8 7.1 5.7 0 8.2-6.8 9.7-14Z"/><path d="M4 21c3.2-5.3 6.6-8.5 11.6-11.2"/><path d="M9.3 15.7 8 11.6M13 12.8l-.1-4"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 13.5 1.2 1-.9 1.6-1.5-.5a7.8 7.8 0 0 1-1.5 1l-.2 1.7h-1.9l-.6-1.5a7 7 0 0 1-1.8 0l-.8 1.4-1.8-.8.1-1.7a7.5 7.5 0 0 1-1.3-1.2l-1.7.3-.7-1.8 1.3-1a7 7 0 0 1-.1-1.8l-1.4-.8.6-1.8 1.7.1a7.5 7.5 0 0 1 1.2-1.3l-.3-1.7 1.8-.7 1 1.3a7 7 0 0 1 1.8-.1l.8-1.4 1.8.6-.1 1.7a7.5 7.5 0 0 1 1.3 1.2l1.7-.3.7 1.8-1.3 1a7 7 0 0 1 .1 1.8Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10.2c0 5-7 11.3-7 11.3S5 15.2 5 10.2a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8.4 18h3.1a3 3 0 0 0 3-3V9a3 3 0 0 1 3-3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.3L19 7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8.3-8.3 2 2-2 2 1.5 1.5-2.2 2.2-1.5-1.5-3.1 3.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.7-3.5 3-5.2 7-5.2s6.3 1.7 7 5.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></symbol>
+</svg>
+<main class="page">
+<header class="hero">
+  <div>
+    <p class="kicker">GTRACK / FIELD COLLECTION / DESIGN 03</p>
+    <h1>把地图铺满视野，<br><span>让操作留在拇指边。</span></h1>
+    <div class="hero-meta"><span><i></i>Android 竖屏 · 360 × 780</span><span><i></i>沉浸式航片地图</span><span><i></i>56 视觉 · 72 热区</span></div>
+  </div>
+  <p class="hero-copy">v3 将参考图中的深色航片、奶白大圆角浮层和少量亮绿／暖橙移入林草外业；原有功能、信息架构和单手操作位置保持不变。</p>
+</header>
+
+<section>
+  <div class="section-head"><div><p class="section-kicker">01 / REFERENCE READING</p><h2>参考图风格解读</h2></div><p>色值按图中可见的界面与底图观感近似归纳；两张图共同强调地图沉浸感、浮层对比与克制的点状强调色。</p></div>
+  <div class="reference-grid">
+    <article class="reference-card">
+      <div class="ref-title"><span class="ref-index">01</span><h3>横版 1037 × 740 · 沿海地图探索</h3></div>
+      <p class="ref-sub">明亮、饱和的卫星航片承载内容，控件悬浮在地图上。</p>
+      <ul class="ref-observations">
+        <li><b>基调与留白：</b>地图占屏约八成，航片本身信息密集；卡片和底部导航各自成块，块间留出地图，不铺满浅色容器。</li>
+        <li><b>配色：</b>海面蓝青约 <code>#167F97</code>、深海阴影 <code>#174A5A</code>、植被亮绿 <code>#63A946</code>、沙地 <code>#D8C9A8</code>；界面用纯白 <code>#FFFDF8</code>、墨黑 <code>#161817</code>，绿色 CTA 最醒目。</li>
+        <li><b>形状、边线与投影：</b>上方筛选是小号胶囊，地图按钮为圆形；中央信息卡接近 30 dp 大圆角，底栏和人物提示为半透明磨砂胶囊。边线极弱，主要靠浅投影和地图明暗分层。</li>
+        <li><b>字与图标：</b>标题是圆润、重字重的黑色无衬线；地图标签与底栏说明很小但字重偏高。图标为简洁单色线性符号，常放入白色圆形或胶囊底。</li>
+        <li><b>卡片与地图细节：</b>亮白挑战卡与亮绿长胶囊按钮形成清楚主次；地图上叠加绿色半透明探索区域、数字标记和小头像，航片呈现海岸、建筑肌理与植被纹理，不是抽象路网。图中没有文本输入框。</li>
+      </ul>
+      <div class="ref-swatches"><span class="ref-swatch"><i style="background:#167F97"></i>#167F97 海蓝</span><span class="ref-swatch"><i style="background:#63A946"></i>#63A946 亮绿</span><span class="ref-swatch"><i style="background:#D8C9A8"></i>#D8C9A8 沙地</span><span class="ref-swatch"><i style="background:#FFFDF8"></i>#FFFDF8 卡片</span><span class="ref-swatch"><i style="background:#161817"></i>#161817 文字</span></div>
+    </article>
+    <article class="reference-card">
+      <div class="ref-title"><span class="ref-index">02</span><h3>竖版 437 × 650 · 手持深色航片</h3></div>
+      <p class="ref-sub">整屏城市影像压暗处理，白色信息卡像一张轻薄的实体卡片。</p>
+      <ul class="ref-observations">
+        <li><b>基调与留白：</b>屏幕以深灰航片为底，信息更少、呼吸感更强；地图上只有几处标记，白色路线卡集中在下方。</li>
+        <li><b>配色：</b>暗部约 <code>#282E30</code>、影像中性灰 <code>#505457</code>、道路灰白 <code>#AEB0AA</code>；卡片暖白约 <code>#FFFDF8</code>，状态与路线用琥珀橙 <code>#F1AE36</code>。</li>
+        <li><b>形状、边线与投影：</b>底卡约 30–36 dp 圆角，局部边缘略有有机弧度；卡片几乎无描边，以轻阴影从暗图上托起。地图上的圆形按钮是半透明灰白玻璃效果。</li>
+        <li><b>字与图标：</b>顶部白字纤细克制，卡片标题用黑色中粗字，次级信息很小且分组清楚；标记和操作图标均为简洁圆形／线性造型。</li>
+        <li><b>卡片与地图细节：</b>白卡有路线波形、分类数据和橙色可用状态；背景是暗化的高角度城市影像、河道、道路与绿地，地图仍有真实地物纹理。图中没有文本输入框。</li>
+      </ul>
+      <div class="ref-swatches"><span class="ref-swatch"><i style="background:#282E30"></i>#282E30 暗部</span><span class="ref-swatch"><i style="background:#505457"></i>#505457 航片灰</span><span class="ref-swatch"><i style="background:#AEB0AA"></i>#AEB0AA 道路</span><span class="ref-swatch"><i style="background:#F1AE36"></i>#F1AE36 琥珀</span><span class="ref-swatch"><i style="background:#FFFDF8"></i>#FFFDF8 卡片</span></div>
+    </article>
+  </div>
+  <div style="height:14px"></div>
+  <div class="spec-table-wrap">
+    <table class="spec-table">
+      <thead><tr><th>合并规格</th><th>v3 风格规则</th></tr></thead>
+      <tbody>
+        <tr><th>总基调</th><td>地图全屏、深色航片优先；界面层保持暖白高不透明度。地图负责沉浸，卡片负责清楚地承载操作与文本。</td></tr>
+        <tr><th>色板</th><td>航片深林 <code>#182522</code> / <code>#263B35</code>，林冠与地形 <code>#52694B</code> / <code>#738061</code>，水系 <code>#668C8E</code>；表面 <code>#FFFEFA</code> / <code>#F1F0EB</code>，正文 <code>#171A19</code>；主按钮用深一阶绿 <code>#4B8036</code>，地图点位与面积强调用亮绿 <code>#6DB342</code>，暖橙 <code>#F2B137</code>；录制红仅表达录制状态。</td></tr>
+        <tr><th>字体层级</th><td>系统中文无衬线为主，标题 22–28 sp、字重 800；操作标题 14–16 sp、字重 750–850；正文 13–15 sp；辅助信息 10–11 sp、字重不低于 650；里程与时长使用等宽数字。</td></tr>
+        <tr><th>形状与描边</th><td>操作卡 24–30 dp，底部 sheet 32 dp，按钮 18–20 dp，胶囊 999 dp，输入框 14–16 dp。大表面用极淡 1 dp 边线；地图浮控使用接近纯白的磨砂面。</td></tr>
+        <tr><th>投影层级</th><td>白卡从深地图上抬起：二级阴影约 <code>0 14 34 / 18%</code>；地图浮控约 <code>0 8 22 / 30%</code>。表单卡靠自身明度和圆角分离，不叠重阴影。</td></tr>
+        <tr><th>组件表达</th><td>主按钮亮绿实底白字；次操作用奶白细边；文本输入用白底、暖灰细边和清楚标签；状态用短词、颜色和图标共同表达，不依赖单一颜色。</td></tr>
+        <tr><th>地图风格</th><td>近似真实林区航片：深绿冠层块、林窗、坡面等高纹理、浅沙色林道与灰青溪流；地名白字加深色胶囊底或暗描边。打点用橙绿双层标记，轨迹用醒目暖橙线并加浅色描边。</td></tr>
+        <tr><th>图标与密度</th><td>同一套 1.8–2 px 线性图标；导航图标置于白色圆角面内并配文字。主画面只放必要状态和两个地图控制，留出连续的影像视野。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><div><p class="section-kicker">02 / VISUAL TOKENS</p><h2>风格令牌板</h2></div><p>航片采用深色林地观感；操作表面保持高不透明度，强光下文字与控件边界仍可辨认。</p></div>
+  <div class="token-board">
+    <article class="token-card"><h3>COLOR · 林地航片与暖白浮层</h3><div class="swatches">
+      <span class="swatch"><i style="background:#182522"></i><small>#182522<br>航片暗部</small></span><span class="swatch"><i style="background:#52694B"></i><small>#52694B<br>林冠</small></span><span class="swatch"><i style="background:#668C8E"></i><small>#668C8E<br>水系</small></span><span class="swatch"><i style="background:#FFFEFA"></i><small>#FFFEFA<br>表面</small></span><span class="swatch"><i style="background:#171A19"></i><small>#171A19<br>正文</small></span>
+      <span class="swatch"><i style="background:#4B8036"></i><small>#4B8036<br>主按钮</small></span><span class="swatch"><i style="background:#6DB342"></i><small>#6DB342<br>亮绿</small></span><span class="swatch"><i style="background:#F2B137"></i><small>#F2B137<br>暖橙</small></span><span class="swatch"><i style="background:#C64037"></i><small>#C64037<br>录制红</small></span><span class="swatch"><i style="background:#DFDED6"></i><small>#DFDED6<br>描边</small></span>
+    </div></article>
+    <article class="token-card"><h3>TYPE · 中文层级与数字</h3><div class="type-samples"><div><strong style="font-size:23px;font-weight:800;letter-spacing:-.04em">屏幕标题 / 23</strong><small>23 sp · 800</small></div><div><strong style="font-size:15px;font-weight:750">操作标题 / 15</strong><small>15 sp · 750</small></div><div><strong style="font-size:13px;font-weight:550">正文内容 / 13</strong><small>13 sp · 550</small></div><div><strong style="font-size:10px;font-weight:700">辅助信息 / 10</strong><small>10 sp · 700</small></div><div><strong style="font:700 18px var(--mono)">1.24 km · 00:18</strong><small>mono · 700</small></div></div></article>
+    <article class="token-card"><h3>SHAPE · 卡片、描边与投影</h3><div class="shape-sample"><span class="shape-chip"></span><span class="shadow-chip"></span></div><p class="token-copy">卡片 24–30 dp；sheet 顶边 32 dp；按钮 18–20 dp；输入框 14–16 dp；描边 1 dp / #DFDED6。卡片 0 14 34 / 18%，地图控件 0 8 22 / 30%。</p></article>
+    <article class="token-card"><h3>TOUCH · 视觉收小，热区不变</h3><div class="touch-sample"><span class="touch-dot"></span><p>主操作视觉 <b>56 dp</b><br>隐形触控热区 <b>72 dp</b><br>（虚线为热区边界）</p></div><p class="token-copy">按钮画小更好看，手指照样好按：Android 用 TouchDelegate／透明 padding 把热区扩到 72 dp，戴手套无影响。二级图标按钮视觉 48 dp。层级上只有主按钮最大，浮控收小，界面不再笨重。</p></article>
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><div><p class="section-kicker">03 / SCREEN STUDIES</p><h2>六个关键界面</h2></div><p>手机框为 360 × 780 px；航片由 CSS 渐变、林冠地块、林道、水系与等高纹理绘制，不使用外部图片。</p></div>
+  <div class="mock-grid">
+    <figure class="shot">
+      <figcaption class="shot-label"><b>01 / AUTH</b><h3>登录与注册</h3></figcaption>
+      <div class="device"><div class="screen">
+        <div class="auth-map"><div class="map-canvas"><span class="canopy a"></span><span class="canopy b"></span><span class="canopy c"></span><span class="canopy d"></span><span class="canopy e"></span><span class="clearcut a"></span><span class="clearcut b"></span><span class="map-road main"></span><span class="map-road branch"></span><span class="map-road track"></span><span class="stream"></span><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span></div>
+          <div class="sys-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+          <div class="auth-brand"><span class="brand-symbol"><svg class="icon"><use href="#i-leaf"/></svg></span><div><strong>Gtrack</strong><small>林草外业采集</small></div></div>
+          <div class="auth-copy"><small>FIELD NOTES · 01</small><h2>沿着林道，<br>把发现记下来。</h2><p>点位与轨迹，留在同一张现场地图。</p></div>
+        </div>
+        <div class="auth-sheet"><span class="sheet-grab"></span><p class="auth-eyebrow">LOCAL ACCOUNT</p><h3>欢迎回来</h3>
+          <div class="auth-segment"><span class="selected">登录</span><span>注册</span></div>
+          <div class="form-field"><label>账号</label><div class="text-input"><svg class="icon"><use href="#i-user"/></svg><span>输入本地账号</span></div></div>
+          <div class="form-field"><label>密码</label><div class="text-input"><svg class="icon"><use href="#i-lock"/></svg><span>输入密码</span></div></div>
+          <button class="auth-submit">登录并进入地图</button>
+          <p class="auth-foot"><i></i>本地账号 · 无需社交账号</p>
+        </div>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>全幅林地航片延续参考图的沉浸式地图开场。</span></li><li><b>02</b><span>奶白圆角表单从暗图上浮起，亮绿 CTA 沿用参考图的单一强强调。</span></li><li><b>03</b><span>登录／注册单表单切换，账号信息只保留本地入口。</span></li></ul>
+    </figure>
+
+    <figure class="shot">
+      <figcaption class="shot-label"><b>02 / MAP</b><h3>主界面 · 默认态</h3></figcaption>
+      <div class="device"><div class="screen map-screen">
+        <div class="map-canvas"><span class="canopy a"></span><span class="canopy b"></span><span class="canopy c"></span><span class="canopy d"></span><span class="canopy e"></span><span class="clearcut a"></span><span class="clearcut b"></span><span class="map-road main"></span><span class="map-road branch"></span><span class="map-road track"></span><span class="stream"></span><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span><span class="map-label l4">林班界</span><span class="map-north">N</span><span class="map-stamp"><i></i>天地图影像</span></div>
+        <div class="sys-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+        <header class="map-header"><div class="brand"><span class="brand-symbol"><svg class="icon"><use href="#i-leaf"/></svg></span><div><span class="brand-name">Gtrack</span><small class="brand-sub">外业采集</small></div></div><div class="header-tools"><span class="gps-pill"><i></i>GPS ±4 m</span><button class="icon-button" aria-label="设置"><svg class="icon"><use href="#i-settings"/></svg></button></div></header>
+        <div class="map-controls"><button class="float-control tz" aria-label="定位到当前位置"><svg class="icon"><use href="#i-locate"/></svg><span>定位</span></button><button class="float-control tz" aria-label="切换地图图层"><svg class="icon"><use href="#i-layers"/></svg><span>图层</span></button></div>
+        <div class="map-dock"><div class="gps-mini"><i></i><span>GPS 精度良好 · 可采集</span><span class="accuracy">±4 m</span></div><div class="action-row"><button class="action-button tz tz-light"><svg class="icon"><use href="#i-plus"/></svg>记录点位</button><button class="action-button secondary tz tz-light"><svg class="icon"><use href="#i-route"/></svg>开始轨迹</button></div></div>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>深色林地航片铺满底图，地块与林道按航片纹理处理。</span></li><li><b>02</b><span>浮控视觉 56 dp，虚线圈出 72 dp 隐形热区——好看与好按兼得，垂直落在右下拇指区。</span></li><li><b>03</b><span>暖白操作卡借鉴参考图的悬浮底卡，GPS 状态与采集动作清楚分组。</span></li></ul>
+    </figure>
+
+    <figure class="shot">
+      <figcaption class="shot-label"><b>03 / POINT SHEET</b><h3>打点 sheet · 键盘展开</h3></figcaption>
+      <div class="device"><div class="screen">
+        <div class="map-canvas point-map"><span class="canopy a"></span><span class="canopy b"></span><span class="canopy c"></span><span class="canopy d"></span><span class="canopy e"></span><span class="clearcut a"></span><span class="map-road main"></span><span class="map-road branch"></span><span class="stream"></span><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-north">N</span><span class="map-stamp"><i></i>天地图影像</span></div>
+        <div class="sys-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+        <header class="map-header"><div class="brand"><span class="brand-symbol"><svg class="icon"><use href="#i-leaf"/></svg></span><div><span class="brand-name">Gtrack</span><small class="brand-sub">外业采集</small></div></div><div class="header-tools"><span class="gps-pill"><i></i>GPS ±4 m</span></div></header>
+        <section class="point-sheet"><span class="sheet-grab"></span><div class="sheet-heading"><div><h3>记录点位</h3><p>补充标题与现场备注</p></div><button class="close-button" aria-label="关闭打点表单"><svg class="icon sm"><use href="#i-close"/></svg></button></div>
+          <div class="point-fields"><div class="point-field"><label for="point-title">标题</label><input id="point-title" value="水源点 01" aria-label="点位标题"></div><div class="point-field"><label for="point-note">备注</label><textarea id="point-note" aria-label="点位备注">北坡沟谷，现场查看</textarea><small class="hint">长按地图也可直接落点</small></div></div>
+          <div class="sheet-gps"><i></i><span>当前位置 · 精度 ±4 m</span></div><button class="save-point">保存点位</button>
+          <div class="keyboard" aria-hidden="true"><div class="keyboard-toolbar"><span>◀</span><span>中文 · 拼音</span><span>⌄</span></div><div class="key-row"><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span class="key">5</span><span class="key">6</span><span class="key">7</span><span class="key">8</span><span class="key">9</span><span class="key">0</span></div><div class="key-row"><span class="key">q</span><span class="key">w</span><span class="key">e</span><span class="key">r</span><span class="key">t</span><span class="key">y</span><span class="key">u</span><span class="key">i</span><span class="key">o</span><span class="key">p</span></div><div class="key-row"><span class="key">a</span><span class="key">s</span><span class="key">d</span><span class="key">f</span><span class="key">g</span><span class="key">h</span><span class="key">j</span><span class="key">k</span><span class="key">l</span></div><div class="key-row"><span class="key wide">?123</span><span class="key">z</span><span class="key">x</span><span class="key">c</span><span class="key">v</span><span class="key">b</span><span class="key">n</span><span class="key">m</span><span class="key wide">⌫</span></div><div class="key-row"><span class="key wide">中/英</span><span class="key space"></span><span class="key wide">完成</span></div></div>
+        </section>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>大圆角白色 sheet 覆在地图上，地图仍留出位置上下文。</span></li><li><b>02</b><span>标题与备注字段使用高对比白底和细暖灰描边。</span></li><li><b>03</b><span>保存按钮固定在键盘上方，视觉 58 dp，热区上下各扩 8 dp。</span></li></ul>
+    </figure>
+
+    <figure class="shot">
+      <figcaption class="shot-label"><b>04 / RECORDING</b><h3>轨迹录制中</h3></figcaption>
+      <div class="device"><div class="screen">
+        <div class="map-canvas"><span class="canopy a"></span><span class="canopy b"></span><span class="canopy c"></span><span class="canopy d"></span><span class="canopy e"></span><span class="clearcut a"></span><span class="clearcut b"></span><span class="map-road main"></span><span class="map-road branch"></span><span class="map-road track"></span><span class="stream"></span><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span><svg class="route-svg" viewBox="0 0 348 768" preserveAspectRatio="none" aria-label="当前轨迹"><path d="M 106 510 C 131 474 153 466 160 421 S 141 363 174 333 S 223 305 228 261 S 205 225 247 184"/><circle cx="106" cy="510" r="6"/><circle cx="247" cy="184" r="6"/></svg><span class="map-stamp"><i></i>正在采集</span></div>
+        <div class="sys-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+        <header class="map-header"><div class="brand"><span class="brand-symbol"><svg class="icon"><use href="#i-leaf"/></svg></span><div><span class="brand-name">Gtrack</span><small class="brand-sub">外业采集</small></div></div><div class="header-tools"><span class="gps-pill"><i></i>GPS ±4 m</span></div></header>
+        <section class="record-panel"><div class="record-topline"></div><div class="record-head"><i class="record-dot"></i>正在记录轨迹<span class="record-meta">本机保存</span></div><div class="record-stats"><div class="stat-box"><span>里程</span><strong>1.24 km</strong></div><div class="stat-box"><span>时长</span><strong>00:18:32</strong></div></div></section>
+        <div class="map-controls"><button class="float-control" aria-label="定位到当前位置"><svg class="icon"><use href="#i-locate"/></svg><span>定位</span></button><button class="float-control" aria-label="切换地图图层"><svg class="icon"><use href="#i-layers"/></svg><span>图层</span></button></div>
+        <div class="record-dock"><div class="gps-mini"><i style="background:var(--record);box-shadow:0 0 0 3px rgba(217,77,66,.14)"></i><span>轨迹记录中 · GPS 稳定</span><span class="accuracy">±4 m</span></div><button class="stop-button tz tz-light"><i class="stop-glyph"></i>停止轨迹</button></div>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>红色仅出现在录制状态、路线和停止动作，地图仍保持可读。</span></li><li><b>02</b><span>里程与时长用大号等宽数字呈现，放进参考图式的暖白浮卡。</span></li><li><b>03</b><span>停止轨迹占满宽度，视觉 56 dp，热区扩至 72 dp。</span></li></ul>
+    </figure>
+
+    <figure class="shot">
+      <figcaption class="shot-label"><b>05 / SETTINGS</b><h3>设置页</h3></figcaption>
+      <div class="device"><div class="screen settings-screen">
+        <div class="sys-status settings-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+        <header class="settings-header"><button class="back-button" aria-label="返回"><svg class="icon sm"><use href="#i-back"/></svg></button><h2>设置</h2></header>
+        <div class="settings-body">
+          <div class="account-card"><span class="account-avatar">林</span><div><strong>当前账号</strong><small>本地账号 · linye_01</small></div></div>
+          <section class="settings-section"><h3>地图显示</h3><div class="settings-panel"><div class="basemap-row"><div class="row-title"><svg class="icon"><use href="#i-map"/></svg>底图类型</div><p class="row-caption">选择当前现场的地图底图</p><div class="basemap-switch"><span>OSM 矢量</span><span class="active">天地图影像</span></div></div>
+            <div class="settings-key-row"><div class="row-title"><svg class="icon"><use href="#i-key"/></svg>天地图 Key</div><div class="key-control"><input placeholder="粘贴天地图 Key" aria-label="天地图 Key"><button>保存</button></div></div></div></section>
+          <section class="settings-section"><h3>关于</h3><div class="settings-panel"><div class="settings-row"><span class="row-icon"><svg class="icon"><use href="#i-info"/></svg></span><div><strong>关于 Gtrack</strong><small>林草外业采集工具 · v1.0</small></div><svg class="icon sm chevron"><use href="#i-back" transform="rotate(180 12 12)"/></svg></div></div></section>
+          <button class="logout-button"><svg class="icon"><use href="#i-exit"/></svg>退出登录</button><p class="settings-foot">GTRACK · FIELD COLLECTION</p>
+        </div>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>账号、地图切换、天地图 Key、关于与退出按组收纳。</span></li><li><b>02</b><span>暖白面板、轻分割线和短行高延续参考图的卡片节奏。</span></li><li><b>03</b><span>选中底图以浅绿容器和描边同时表达，不只依赖色彩。</span></li></ul>
+    </figure>
+
+    <figure class="shot">
+      <figcaption class="shot-label"><b>06 / SAVED</b><h3>打点后 · 地图态</h3></figcaption>
+      <div class="device"><div class="screen saved-screen">
+        <div class="map-canvas"><span class="canopy a"></span><span class="canopy b"></span><span class="canopy c"></span><span class="canopy d"></span><span class="canopy e"></span><span class="clearcut a"></span><span class="clearcut b"></span><span class="map-road main"></span><span class="map-road branch"></span><span class="map-road track"></span><span class="stream"></span><span class="map-label l1">北山林场</span><span class="map-label l2">巡护道</span><span class="map-label l3">三号林班</span><span class="map-north">N</span><span class="pin-tag">水源点 01</span><span class="pin-marker"></span><span class="map-stamp"><i></i>天地图影像</span></div>
+        <div class="sys-status"><span>9:41</span><span class="sys-icons">●●● LTE ▰</span></div>
+        <header class="map-header"><div class="brand"><span class="brand-symbol"><svg class="icon"><use href="#i-leaf"/></svg></span><div><span class="brand-name">Gtrack</span><small class="brand-sub">外业采集</small></div></div><div class="header-tools"><span class="gps-pill"><i></i>GPS ±4 m</span><button class="icon-button" aria-label="设置"><svg class="icon"><use href="#i-settings"/></svg></button></div></header>
+        <div class="toast"><svg class="icon"><use href="#i-check"/></svg>点位已保存</div>
+        <div class="map-controls"><button class="float-control" aria-label="定位到当前位置"><svg class="icon"><use href="#i-locate"/></svg><span>定位</span></button><button class="float-control" aria-label="切换地图图层"><svg class="icon"><use href="#i-layers"/></svg><span>图层</span></button></div>
+        <div class="map-dock"><div class="recent-card"><span class="recent-mark"><svg class="icon"><use href="#i-pin"/></svg></span><span class="recent-copy"><strong>最近记录 · 水源点 01</strong><small>北坡沟谷，现场查看</small></span><span class="recent-time">刚刚</span></div><div class="action-row"><button class="action-button"><svg class="icon"><use href="#i-plus"/></svg>记录点位</button><button class="action-button secondary"><svg class="icon"><use href="#i-route"/></svg>开始轨迹</button></div><div class="gps-mini"><i></i><span>GPS 精度良好 · 可采集</span><span class="accuracy">±4 m</span></div></div>
+      </div></div>
+      <ul class="notes"><li><b>01</b><span>绿色／琥珀双层地图标记和浮动名称牌借鉴参考图的探索点标记。</span></li><li><b>02</b><span>深色胶囊 toast 把成功反馈从航片中分离，最近记录留在白色底卡。</span></li><li><b>03</b><span>定位与图层仍在右下，打点后不改变主屏操作位置。</span></li></ul>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><div><p class="section-kicker">04 / HANDOFF</p><h2>实现映射 · Android / Material 3</h2></div><p>以下令牌固定参考图的明暗关系；应用屏幕继续使用轻表面主题，地图保留深色影像。</p></div>
+  <div class="implementation">
+    <aside class="impl-note"><h3>落地约束</h3><p>表面文字保持高对比；地图标签加深色描边或不透明胶囊底。主操作视觉高度 56 dp，触控热区经 TouchDelegate／透明 padding 扩至 72 dp；普通导航控件视觉至少 48 dp。打点保存区随 IME 上移并固定在键盘上沿；地图长按与按钮打点并存。OSM 与天地图影像通过同一地图容器切换，录制状态与路线使用红色／暖橙区分。</p><span class="impl-tag">HIGH CONTRAST · THUMB ZONE · MAP FIRST</span></aside>
+    <div class="impl-table-wrap"><table class="impl-table">
+      <thead><tr><th>设计令牌</th><th>Android / Material 3 映射</th></tr></thead>
+      <tbody>
+        <tr><td>主色与强调色</td><td><code>colorPrimary = #4B8036</code>，<code>onPrimary = #FFFFFF</code>；地图点位亮绿 <code>#6DB342</code>，辅助强调 <code>#F2B137</code>；录制语义色 <code>#C64037</code>。不启用动态色覆盖固定品牌令牌。</td></tr>
+        <tr><td>Surface / Outline</td><td><code>surface = #FFFEFA</code>，<code>surfaceContainer = #F1F0EB</code>，<code>onSurface = #171A19</code>，<code>outline = #DFDED6</code>；暗地图色只交给地图图层，不用于表单卡片。</td></tr>
+        <tr><td>Typography</td><td>中文使用系统 sans-serif；<code>headlineSmall 23/30 · 800</code>，<code>titleMedium 15/22 · 750</code>，<code>bodyMedium 13/20 · 550</code>，<code>labelLarge 14/20 · 800</code>；里程与时长使用等宽字体和 tabular numerals。</td></tr>
+        <tr><td>Shape / Elevation</td><td><code>Shapes.medium = 16 dp</code>，<code>Shapes.large = 24 dp</code>；操作卡 28 dp，sheet 顶部 32 dp，按钮 20 dp，胶囊 50%。地图卡 8 dp 阴影，地图控件 6–8 dp；避免玻璃层承载正文。</td></tr>
+        <tr><td>组件尺寸</td><td>定位、图层浮控视觉 <code>56 × 56 dp</code>，间距 8 dp；打点、开始、停止按钮视觉高 <code>56 dp</code>；以上控件一律用 <code>TouchDelegate</code> 或外扩 8 dp 透明 padding 把热区扩到 <code>72 dp</code>；常规图标按钮视觉 48 dp；字段高 48–56 dp。</td></tr>
+        <tr><td>底部操作与 IME</td><td>Material 3 <code>ModalBottomSheet</code> / <code>BottomSheetScaffold</code>，圆角 32 dp；使用 <code>WindowInsets.ime</code> 让保存按钮固定于键盘上沿，滚动字段不遮挡焦点；GPS 条留在底部操作卡内。</td></tr>
+        <tr><td>MapLibre · 影像层</td><td>天地图影像作为 raster source，保留纹理；在 daylight 样式下轻微收敛饱和度（约 <code>-0.10</code>）、轻微提对比（约 <code>+0.08</code>），亮度范围不做夜间压暗，优先保存林地细节。</td></tr>
+        <tr><td>MapLibre · 矢量层</td><td>OSM landcover/forest 使用深林绿阶 <code>#263B35 / #52694B / #738061</code>；水系 <code>#668C8E</code>；林道浅沙色 <code>#D3C6A4</code>，次级道路加深色 casing。地名用暖白字、深色 1.5–2 px halo。</td></tr>
+        <tr><td>MapLibre · 轨迹与点位</td><td>轨迹线用 <code>#F2B137</code>、3–4 px 且加深色外描边；采集中可切 <code>#D94D42</code>。点位用亮绿／暖橙填充、白色 2 px 描边；选中标签置于不透明深色胶囊内，保证航片上可读。</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+<footer class="footer">范围严格沿用既有功能：本地账号注册／登录、OSM 矢量与天地图影像切换、地图浏览、长按或按钮打点（标题与备注）、轨迹开始／停止（里程与时长）、天地图 Key 输入、退出登录。无社交功能。整页自包含：无外链、无位图资源和外部字体；图标为内联 SVG，地图底图为 CSS 绘制。</footer>
+</main>
+</body>
+</html>
