@@ -21,10 +21,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.gtrack.map.auth.Auth
 import com.gtrack.map.auth.Session
 import com.gtrack.map.databinding.ActivityMainBinding
+import com.gtrack.map.databinding.SheetLayersBinding
 import com.gtrack.map.db.Db
 import com.gtrack.map.export.ExportShare
 import com.gtrack.map.export.MapSnapshotExporter
@@ -80,6 +84,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     private lateinit var binding: ActivityMainBinding
     private var mapView: MapView? = null
     private var map: MapLibreMap? = null
+    private var layerSheetDialog: BottomSheetDialog? = null
+    private var layerSheetBinding: SheetLayersBinding? = null
     private var symbolManager: SymbolManager? = null
     private var trackSource: GeoJsonSource? = null
     private var searchHighlightSource: GeoJsonSource? = null
@@ -188,7 +194,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
                 true
             } else false
         }
-        binding.btnLayers.setOnClickListener { toggleBasemap() }
+        binding.btnLayers.setOnClickListener { showLayerSheet() }
         binding.btnSettings.setOnClickListener {
             openSettings()
         }
@@ -230,6 +236,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         updateRecordingUi()
         // 设置页可能改过底图/key
         map?.let { applyBasemap(it) }
+        layerSheetBinding?.let(::renderLayerSheet)
         refreshRecentRow()
         if (pendingTrackBackNotice && TrackService.recordingTrackId != null) {
             pendingTrackBackNotice = false
@@ -244,20 +251,106 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         get() = prefs.getString("basemap", "osm") ?: "osm"
         set(v) { prefs.edit().putString("basemap", v).apply() }
 
+    private val ciaEnabled: Boolean
+        get() = prefs.getBoolean("cia_on", true)
+
     private val hillshadeEnabled: Boolean
         get() = prefs.getBoolean("hillshade", basemap != "tdt")
 
-    private fun toggleBasemap() {
-        if (basemap == "osm" && tdtKey().isEmpty()) {
+    private fun showLayerSheet() {
+        val sheet = SheetLayersBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(this, R.style.ThemeOverlay_Gtrack_PointSheet)
+        layerSheetBinding = sheet
+        layerSheetDialog = dialog
+        dialog.setContentView(sheet.root)
+
+        sheet.btnLayerSheetClose.setOnClickListener { dialog.dismiss() }
+        sheet.cardBasemapOsm.setOnClickListener { chooseBasemap("osm", sheet) }
+        sheet.cardBasemapTdt.setOnClickListener { chooseBasemap("tdt", sheet) }
+        sheet.cardBasemapTerrain.setOnClickListener { chooseBasemap("ter", sheet) }
+        val originalBottomPadding = sheet.layerSheetRoot.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet.layerSheetScroll) { _, insets ->
+            val navBottom = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
+            ).bottom
+            sheet.layerSheetRoot.setPadding(
+                sheet.layerSheetRoot.paddingLeft,
+                sheet.layerSheetRoot.paddingTop,
+                sheet.layerSheetRoot.paddingRight,
+                originalBottomPadding + navBottom,
+            )
+            insets
+        }
+        renderLayerSheet(sheet)
+
+        dialog.setOnShowListener {
+            dialog.window?.let { window ->
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.setDimAmount(0.16f)
+            }
+            dialog.behavior.apply {
+                skipCollapsed = true
+                state = BottomSheetBehavior.STATE_EXPANDED
+            }
+        }
+        dialog.setOnDismissListener {
+            if (layerSheetDialog === dialog) {
+                layerSheetDialog = null
+                layerSheetBinding = null
+            }
+        }
+        dialog.show()
+    }
+
+    private fun chooseBasemap(next: String, sheet: SheetLayersBinding) {
+        if (next != "osm" && tdtKey().isEmpty()) {
             binding.root.showGtrackMessage("请先在设置中配置天地图密钥")
             startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
-        basemap = if (basemap == "osm") "tdt" else "osm"
-        map?.let { applyBasemap(it) }
-        binding.root.showGtrackMessage(
-            if (basemap == "tdt") "已切换：天地图影像" else "已切换：OSM 矢量",
-        )
+        if (basemap != next) {
+            basemap = next
+            map?.let { applyBasemap(it) }
+        }
+        renderLayerSheet(sheet)
+    }
+
+    private fun renderLayerSheet(sheet: SheetLayersBinding) {
+        val selected = basemap
+        sheet.cardBasemapOsm.isSelected = selected == "osm"
+        sheet.cardBasemapTdt.isSelected = selected == "tdt"
+        sheet.cardBasemapTerrain.isSelected = selected == "ter"
+        sheet.markBasemapOsm.visibility = if (selected == "osm") View.VISIBLE else View.GONE
+        sheet.markBasemapTdt.visibility = if (selected == "tdt") View.VISIBLE else View.GONE
+        sheet.markBasemapTerrain.visibility = if (selected == "ter") View.VISIBLE else View.GONE
+
+        val hasTdtKey = tdtKey().isNotEmpty()
+        val tdtAlpha = if (hasTdtKey) 1f else 0.48f
+        sheet.cardBasemapTdt.alpha = tdtAlpha
+        sheet.cardBasemapTerrain.alpha = tdtAlpha
+
+        sheet.switchCia.setOnCheckedChangeListener(null)
+        sheet.switchCia.isChecked = ciaEnabled
+        sheet.switchCia.isEnabled = selected != "osm" && hasTdtKey
+        sheet.switchCia.alpha = if (sheet.switchCia.isEnabled) 1f else 0.55f
+        sheet.tvCiaSummary.text = when {
+            selected == "osm" -> "切换到天地图影像 / 地形底图后可用"
+            !hasTdtKey -> "配置天地图密钥后可用"
+            else -> "天地图中文注记"
+        }
+        sheet.switchCia.setOnCheckedChangeListener { _, enabled ->
+            if (ciaEnabled == enabled) return@setOnCheckedChangeListener
+            prefs.edit().putBoolean("cia_on", enabled).apply()
+            if (basemap != "osm") map?.let { applyBasemap(it) }
+        }
+
+        sheet.switchHillshade.setOnCheckedChangeListener(null)
+        sheet.switchHillshade.isChecked = hillshadeEnabled
+        sheet.switchHillshade.setOnCheckedChangeListener { _, enabled ->
+            if (hillshadeEnabled == enabled) return@setOnCheckedChangeListener
+            prefs.edit().putBoolean("hillshade", enabled).apply()
+            map?.let { applyBasemap(it) }
+        }
     }
 
     private fun applyBasemap(m: MapLibreMap) {
@@ -298,10 +391,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
         addHillshadeLayer(style, aboveLayerId = baseLayerId)
 
-        style.addSource(RasterSource("tdt_cia",
-            TileSet("1.0.0", tdtTileUrl("cia", key)).apply { minZoom = 1f; maxZoom = 18f }))
-        style.addLayer(RasterLayer("tdt_cia_l", "tdt_cia"))
-        Log.d("GTRACK", "TDT raster layer installed: cia")
+        if (ciaEnabled) {
+            style.addSource(RasterSource("tdt_cia",
+                TileSet("1.0.0", tdtTileUrl("cia", key)).apply { minZoom = 1f; maxZoom = 18f }))
+            style.addLayer(RasterLayer("tdt_cia_l", "tdt_cia"))
+            Log.d("GTRACK", "TDT raster layer installed: cia")
+        }
     }
 
     private fun addHillshadeLayer(style: Style, aboveLayerId: String? = null) {
@@ -841,7 +936,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         mapLoadWatchdog?.let(mapFeedbackHandler::removeCallbacks)
         binding.mapStatus.visibility = View.GONE
         val watchdog = Runnable {
-            if (basemap == "tdt") {
+            if (basemap == "tdt" || basemap == "ter") {
                 probeTdtTiles()
             } else {
                 showMapLoadingFeedback("底图加载较慢或离线 · 点位仍会本机保存")
@@ -873,7 +968,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             2.0 * matrixSize).toInt().coerceIn(0, matrixSize - 1)
 
         Thread({
-            val statuses = listOf(baseLayer, "cia").map { layer ->
+            val checkedLayers = listOf(baseLayer) + if (ciaEnabled) listOf("cia") else emptyList()
+            val statuses = checkedLayers.map { layer ->
                 try {
                     val connection = URL(tdtTileUrl(layer, key, zoom.toString(), y.toString(), x.toString()))
                         .openConnection() as HttpURLConnection

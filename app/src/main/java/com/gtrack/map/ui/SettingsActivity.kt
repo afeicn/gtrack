@@ -16,7 +16,7 @@ import com.gtrack.map.export.ExportShare
 import com.gtrack.map.export.GpxExporter
 import com.gtrack.map.export.KmlExporter
 
-/** 低频项收纳：账号/退出、天地图 key、底图选择、关于。 */
+/** 低频项收纳：账号/退出、天地图 key、关于。 */
 class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
@@ -52,19 +52,6 @@ class SettingsActivity : AppCompatActivity() {
         render()
 
         binding.btnBack.setOnClickListener { finish() }
-
-        binding.rowBasemap.setOnClickListener {
-            val next = if (prefs.getString("basemap", "osm") == "osm") "tdt" else "osm"
-            if (next == "tdt" && key().isEmpty()) {
-                binding.root.showGtrackMessage("请先设置天地图密钥")
-                return@setOnClickListener
-            }
-            prefs.edit().putString("basemap", next).apply()
-            render()
-            binding.root.showGtrackMessage(
-                if (next == "tdt") "已切换：天地图影像" else "已切换：OSM 矢量",
-            )
-        }
 
         binding.rowKey.setOnClickListener {
             val et = EditText(this).apply {
@@ -162,11 +149,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        binding.valBasemap.text = when (prefs.getString("basemap", "osm")) {
-            "tdt" -> "天地图影像"
-            "ter" -> "天地图地形"
-            else -> "OSM 矢量"
-        }
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
     }
 
