@@ -73,6 +73,8 @@ class TrackService : Service(), LocationListener {
     }
 
     private fun startRecording() {
+        lastLoc = null
+        distanceM = 0.0
         startForeground(NOTIF_ID, buildNotification("轨迹记录中"))
         recordingTrackId = trackId
         recordingStartedAt = System.currentTimeMillis()
@@ -107,6 +109,7 @@ class TrackService : Service(), LocationListener {
         if (prev != null) distanceM += haversine(prev, loc)
         currentDistanceM = distanceM
         lastLoc = loc
+        // Do not discard a sample because of poor accuracy; persist its acc value for review.
         Db.addTrackPoint(trackId, loc.latitude, loc.longitude,
             if (loc.hasAltitude()) loc.altitude else null,
             if (loc.hasSpeed()) loc.speed else null,

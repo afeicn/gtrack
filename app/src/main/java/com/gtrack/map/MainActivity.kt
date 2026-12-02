@@ -13,7 +13,6 @@ import android.os.Looper
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.View
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.gtrack.map.auth.Auth
@@ -24,10 +23,12 @@ import com.gtrack.map.track.TrackService
 import com.gtrack.map.ui.AuthActivity
 import com.gtrack.map.ui.PointSheetFragment
 import com.gtrack.map.ui.SettingsActivity
+import com.gtrack.map.ui.showGtrackMessage
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.maps.MapLibreMap
@@ -45,11 +46,20 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import java.text.SimpleDateFormat
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
+
+    private data class GpsQualityUi(
+        val label: String,
+        val dot: Int,
+        val background: Int,
+        val textColor: Int,
+    )
 
     private lateinit var binding: ActivityMainBinding
     private var mapView: MapView? = null
@@ -60,12 +70,24 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     private val prefs by lazy { getSharedPreferences("gtrack_settings", MODE_PRIVATE) }
     private val poll = Handler(Looper.getMainLooper())
+    private val gpsQualityHandler = Handler(Looper.getMainLooper())
+    private val mapFeedbackHandler = Handler(Looper.getMainLooper())
+    private var mapLoadWatchdog: Runnable? = null
     private var locationManager: LocationListener? = null
+    private var lastGpsQualityUi: GpsQualityUi? = null
+
+    private val gpsQualityRefresh = object : Runnable {
+        override fun run() {
+            updateGpsQuality(lastKnown)
+            gpsQualityHandler.postDelayed(this, 5_000L)
+        }
+    }
 
     companion object {
         const val OSM_STYLE = "asset://styles/dark_forest.json"
         const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[]}"""
         const val REQ_LOC = 100
+        @Volatile var pendingTrackBackNotice = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,13 +121,13 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
                 .topMargin = (4 * density).toInt() + status.top
             binding.recordBar.requestLayout()
             (binding.recordCard.layoutParams as android.widget.FrameLayout.LayoutParams)
-                .topMargin = (64 * density).toInt() + status.top
+                .topMargin = (126 * density).toInt() + status.top
             binding.recordCard.requestLayout()
-            (binding.controlCol.layoutParams as android.widget.FrameLayout.LayoutParams)
-                .bottomMargin = (172 * density).toInt() + nav.bottom
-            binding.controlCol.requestLayout()
-            (binding.dock.layoutParams as android.widget.FrameLayout.LayoutParams)
-                .bottomMargin = (12 * density).toInt() + nav.bottom
+            (binding.mapStatus.layoutParams as android.widget.FrameLayout.LayoutParams)
+                .topMargin = (80 * density).toInt() + status.top
+            binding.mapStatus.requestLayout()
+            (binding.dock.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)
+                .bottomMargin = (resources.getDimension(R.dimen.dock_bottom_margin)).toInt() + nav.bottom
             binding.dock.requestLayout()
             insets
         }
@@ -118,6 +140,13 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
         mapView = binding.mapView
         mapView?.onCreate(savedInstanceState)
+        mapView?.addOnDidFinishLoadingMapListener { clearMapLoadingFeedback() }
+        mapView?.addOnDidFinishRenderingMapListener { fullyRendered ->
+            if (fullyRendered) clearMapLoadingFeedback()
+        }
+        mapView?.addOnDidFailLoadingMapListener { _ ->
+            showMapLoadingFeedback("底图暂不可用 · 点位仍会本机保存")
+        }
         mapView!!.getMapAsync { readyMap ->
             map = readyMap
             applyBasemap(readyMap)
@@ -128,17 +157,24 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        binding.btnSettingsRecording.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        binding.recordBar.setOnClickListener { openTrackPage() }
+        binding.btnTrackOverview.setOnClickListener { showTrackOverview() }
+        binding.btnMapRetry.setOnClickListener { map?.let { applyBasemap(it) } }
         binding.btnPoint.setOnClickListener {
             val target = map?.cameraPosition?.target ?: lastKnownLatLng()
             if (target == null) {
-                Toast.makeText(this, "尚未取得位置，请先定位", Toast.LENGTH_SHORT).show()
+                binding.root.showGtrackMessage("尚未取得位置，请先定位")
             } else openPointSheet(target)
         }
-        binding.btnTrack.setOnClickListener { startTrack() }
-        binding.btnStop.setOnClickListener { stopTrack() }
+        binding.btnTrack.setOnClickListener { openTrackPage() }
+        binding.btnStop.setOnClickListener { openTrackPage() }
 
         updateRecordingUi()
         startGpsMonitor()
+        gpsQualityHandler.post(gpsQualityRefresh)
     }
 
     override fun onRequestPermissionsResult(
@@ -154,9 +190,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     override fun onResume() {
         super.onResume(); mapView?.onResume()
+        updateGpsQuality(lastKnown)
+        updateRecordingUi()
         // 设置页可能改过底图/key
         map?.let { applyBasemap(it) }
         refreshRecentRow()
+        if (pendingTrackBackNotice && TrackService.recordingTrackId != null) {
+            pendingTrackBackNotice = false
+            binding.root.post {
+                if (!isFinishing) binding.root.showGtrackMessage("录制继续，可从红色顶栏返回轨迹页")
+            }
+        }
     }
 
     // ---------- 底图 ----------
@@ -166,18 +210,20 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     private fun toggleBasemap() {
         if (basemap == "osm" && tdtKey().isEmpty()) {
-            Toast.makeText(this, "请先在设置中配置天地图密钥", Toast.LENGTH_SHORT).show()
+            binding.root.showGtrackMessage("请先在设置中配置天地图密钥")
             startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
         basemap = if (basemap == "osm") "tdt" else "osm"
         map?.let { applyBasemap(it) }
-        Toast.makeText(this,
+        binding.root.showGtrackMessage(
             if (basemap == "tdt") "已切换：天地图影像" else "已切换：OSM 矢量",
-            Toast.LENGTH_SHORT).show()
+        )
     }
 
     private fun applyBasemap(m: MapLibreMap) {
+        clearMapLoadingFeedback()
+        startMapLoadingFeedbackWatchdog()
         if (basemap == "osm") {
             m.setStyle(Style.Builder().fromUri(OSM_STYLE)) { onStyle(it) }
         } else {
@@ -193,16 +239,18 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     private fun addTdtLayers(style: Style) {
         val key = tdtKey()
         if (key.isEmpty()) return
-        fun url(layer: String) =
-            "https://t0.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile" +
-            "&VERSION=1.0.0&LAYER=$layer&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
-            "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=$key"
         listOf("img", "cia").forEach { layer ->
             style.addSource(RasterSource("tdt_$layer",
-                TileSet("1.0.0", url(layer)).apply { minZoom = 1f; maxZoom = 18f }))
+                TileSet("1.0.0", tdtTileUrl(layer, key)).apply { minZoom = 1f; maxZoom = 18f }))
             style.addLayer(RasterLayer("tdt_${layer}_l", "tdt_$layer"))
+            Log.d("GTRACK", "TDT raster layer installed: $layer")
         }
     }
+
+    private fun tdtTileUrl(layer: String, key: String, z: String = "{z}", y: String = "{y}", x: String = "{x}") =
+        "https://t0.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile" +
+            "&VERSION=1.0.0&LAYER=$layer&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
+            "&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&tk=$key"
 
     // ---------- 样式装载后：点/轨迹重绘 ----------
     private fun onStyle(style: Style) {
@@ -227,7 +275,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
         redrawPoints()
         redrawTrack()
-        centerOnDeviceLocation()
+        val activeTrack = session?.userId?.let(Db::activeTrack)
+        if (activeTrack != null && Db.trackPoints(activeTrack.id).size > 1) {
+            showTrackOverview()
+        } else {
+            centerOnDeviceLocation()
+        }
     }
 
     private fun redrawPoints() {
@@ -244,9 +297,50 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     private fun redrawTrack() {
         val uid = session?.userId ?: return
-        val track = Db.activeTrack(uid) ?: return
+        val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
+        if (track == null) {
+            trackSource?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(emptyList())))
+            return
+        }
         val pts = Db.trackPoints(track.id).map { Point.fromLngLat(it.second, it.first) }
         trackSource?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(pts)))
+    }
+
+    private fun showTrackOverview() {
+        val uid = session?.userId ?: return
+        val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
+        val coordinates = track?.let { Db.trackPoints(it.id) }.orEmpty()
+        val m = map ?: return
+        if (coordinates.isEmpty()) {
+            binding.root.showGtrackMessage("当前轨迹还没有可显示的点")
+            return
+        }
+        val points = coordinates.map { LatLng(it.first, it.second) }
+        val minLat = coordinates.minOf { it.first }
+        val maxLat = coordinates.maxOf { it.first }
+        val minLng = coordinates.minOf { it.second }
+        val maxLng = coordinates.maxOf { it.second }
+        if (points.size < 2 || (minLat == maxLat && minLng == maxLng)) {
+            m.animateCamera(CameraUpdateFactory.newLatLngZoom(points.last(), 15.0), 500)
+            return
+        }
+        val bounds = LatLngBounds.Builder().includes(points).build()
+        val density = resources.displayMetrics.density
+        val topPaddingDp = if (TrackService.recordingTrackId != null) 320 else 178
+        m.animateCamera(
+            CameraUpdateFactory.newLatLngBounds(
+                bounds,
+                (32 * density).toInt(),
+                (topPaddingDp * density).toInt(),
+                (32 * density).toInt(),
+                (300 * density).toInt(),
+            ),
+            600,
+        )
+    }
+
+    private fun openTrackPage() {
+        startActivity(Intent(this, com.gtrack.map.ui.TrackActivity::class.java))
     }
 
     // ---------- 打点 ----------
@@ -262,7 +356,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             .withTextField(title)
             .withTextOffset(arrayOf(0f, -1.5f)))
         binding.root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-        Toast.makeText(this, "已保存「$title」", Toast.LENGTH_SHORT).show()
+        binding.root.showGtrackMessage("已保存「$title」")
         refreshRecentRow()
     }
 
@@ -278,44 +372,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         binding.recentRow.visibility = View.VISIBLE
     }
 
-    // ---------- 轨迹 ----------
-    private fun startTrack() {
-        val uid = session?.userId ?: return
-        if (TrackService.recordingTrackId != null) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "需要定位权限", Toast.LENGTH_SHORT).show(); return
-        }
-        val title = "轨迹 " + SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date())
-        val id = Db.startTrack(uid, title)
-        TrackService.markStarting(id)
-        Intent(this, TrackService::class.java).also {
-            it.action = TrackService.ACTION_START
-            it.putExtra(TrackService.EXTRA_TRACK_ID, id)
-        }.let { startService(it) }
-        updateRecordingUi()
-    }
-
-    private fun stopTrack() {
-        if (TrackService.recordingTrackId == null) return
-        Intent(this, TrackService::class.java).also {
-            it.action = TrackService.ACTION_STOP
-        }.let { startService(it) }
-        updateRecordingUi()
-    }
-
+    // ---------- 轨迹状态 ----------
     /** 录制态：红色顶栏 + 数据卡 + 停止按钮；空闲态：双主操作。 */
     private fun updateRecordingUi() {
         val recording = TrackService.recordingTrackId != null
         binding.recordBar.visibility = if (recording) View.VISIBLE else View.GONE
+        binding.header.visibility = if (recording) View.GONE else View.VISIBLE
         binding.recordCard.visibility = if (recording) View.VISIBLE else View.GONE
         binding.actionRow.visibility = if (recording) View.GONE else View.VISIBLE
+        binding.btnTrack.visibility = if (recording) View.GONE else View.VISIBLE
         binding.btnStop.visibility = if (recording) View.VISIBLE else View.GONE
-        binding.gpsMini.setBackgroundResource(
-            if (recording) R.drawable.bg_gps_mini_record else R.drawable.bg_gps_mini)
-        binding.gpsMiniDot.setBackgroundResource(
-            if (recording) R.drawable.dot_record else R.drawable.dot_green)
-        if (recording) binding.gpsMiniText.text = "轨迹记录中 · GPS 稳定"
+        updateGpsQuality(lastKnown)
 
         poll.removeCallbacksAndMessages(null)
         if (recording) {
@@ -344,6 +411,40 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
 
     // ---------- 定位与 GPS 状态 ----------
     private var lastKnown: Location? = null
+
+    private fun updateGpsQuality(location: Location?) {
+        val freshAccuracy = location
+            ?.takeIf { it.hasAccuracy() && System.currentTimeMillis() - it.time <= 20_000L }
+            ?.accuracy
+        val ui = when {
+            freshAccuracy == null -> GpsQualityUi(
+                "GPS 信号待更新", R.drawable.dot_muted, R.drawable.bg_gps_mini_neutral,
+                R.color.muted,
+            )
+            freshAccuracy <= 10f -> GpsQualityUi(
+                "GPS 精度良好 · 可采集", R.drawable.dot_green, R.drawable.bg_gps_mini,
+                R.color.ink,
+            )
+            freshAccuracy <= 30f -> GpsQualityUi(
+                "GPS 精度一般 · 可采集", R.drawable.dot_amber, R.drawable.bg_gps_mini_amber,
+                R.color.ink_soft,
+            )
+            else -> GpsQualityUi(
+                "GPS 精度较弱", R.drawable.dot_record, R.drawable.bg_gps_mini_record,
+                R.color.record,
+            )
+        }
+        if (ui != lastGpsQualityUi) {
+            lastGpsQualityUi = ui
+            binding.gpsMiniText.text = ui.label
+            binding.gpsMiniText.setTextColor(ContextCompat.getColor(this, ui.textColor))
+            binding.gpsMiniDot.setBackgroundResource(ui.dot)
+            binding.gpsDot.setBackgroundResource(ui.dot)
+            binding.gpsMini.setBackgroundResource(ui.background)
+        }
+        binding.gpsMiniAcc.text = freshAccuracy?.let { "±%.0f m".format(it) } ?: "±— m"
+        binding.gpsPillText.text = freshAccuracy?.let { "GPS ±%.0f m".format(it) } ?: "GPS 搜星中"
+    }
 
     private fun setupLocationLayer(style: Style) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -379,13 +480,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         val listener = object : LocationListener {
             override fun onLocationChanged(loc: Location) {
                 lastKnown = loc
-                val acc = if (loc.hasAccuracy()) "±%.0f m".format(loc.accuracy) else "±— m"
-                binding.gpsPillText.text = "GPS $acc"
-                binding.gpsMiniAcc.text = acc
-                if (TrackService.recordingTrackId == null) {
-                    binding.gpsMiniText.text =
-                        if (loc.accuracy <= 30) "GPS 精度良好 · 可采集" else "GPS 精度较弱"
-                }
+                updateGpsQuality(loc)
             }
             override fun onProviderDisabled(provider: String) {}
             override fun onProviderEnabled(provider: String) {}
@@ -398,7 +493,92 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, listener)
             lastKnown = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            updateGpsQuality(lastKnown)
         } catch (_: SecurityException) {}
+    }
+
+    private fun startMapLoadingFeedbackWatchdog() {
+        mapLoadWatchdog?.let(mapFeedbackHandler::removeCallbacks)
+        binding.mapStatus.visibility = View.GONE
+        val watchdog = Runnable {
+            if (basemap == "tdt") {
+                probeTdtTiles()
+            } else {
+                showMapLoadingFeedback("底图加载较慢或离线 · 点位仍会本机保存")
+            }
+        }
+        mapLoadWatchdog = watchdog
+        mapFeedbackHandler.postDelayed(watchdog, 8_000L)
+    }
+
+    private fun probeTdtTiles() {
+        val key = tdtKey()
+        val target = map?.cameraPosition?.target ?: lastKnownLatLng()
+        if (key.isEmpty()) {
+            showMapLoadingFeedback("尚未设置天地图密钥 · 请在设置中配置后重试")
+            return
+        }
+        if (target == null) {
+            showMapLoadingFeedback("天地图加载较慢 · 定位后可重试")
+            return
+        }
+        val zoom = (map?.cameraPosition?.zoom?.toInt() ?: 12).coerceIn(1, 18)
+        val matrixSize = 1 shl zoom
+        val x = (((target.longitude + 180.0) / 360.0) * matrixSize).toInt().coerceIn(0, matrixSize - 1)
+        val latitude = Math.toRadians(target.latitude.coerceIn(-85.0511, 85.0511))
+        val y = ((1.0 - kotlin.math.ln(kotlin.math.tan(latitude) + 1.0 / kotlin.math.cos(latitude)) / Math.PI) /
+            2.0 * matrixSize).toInt().coerceIn(0, matrixSize - 1)
+
+        Thread({
+            val statuses = listOf("img", "cia").map { layer ->
+                try {
+                    val connection = URL(tdtTileUrl(layer, key, zoom.toString(), y.toString(), x.toString()))
+                        .openConnection() as HttpURLConnection
+                    connection.connectTimeout = 5_000
+                    connection.readTimeout = 5_000
+                    connection.requestMethod = "GET"
+                    try {
+                        val status = connection.responseCode
+                        Log.d("GTRACK", "TDT tile probe layer=$layer HTTP=$status")
+                        if (status in 200..299) connection.inputStream.use { it.read() }
+                        status
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (error: Exception) {
+                    Log.d("GTRACK", "TDT tile probe layer=$layer unavailable: ${error.javaClass.simpleName}")
+                    -1
+                }
+            }
+            runOnUiThread {
+                if (basemap != "tdt" || isFinishing) return@runOnUiThread
+                if (statuses.all { it in 200..299 }) {
+                    clearMapLoadingFeedback()
+                } else {
+                    val failedStatus = statuses.firstOrNull { it !in 200..299 && it > 0 }
+                    if (failedStatus != null) {
+                        Log.w("GTRACK", "TDT tile probe returned HTTP $failedStatus")
+                        showMapLoadingFeedback("天地图请求失败（HTTP $failedStatus）· 检查网络后重试")
+                    } else {
+                        Log.d("GTRACK", "TDT tile probe timed out or was unreachable")
+                        showMapLoadingFeedback("天地图加载较慢 · 网络恢复后可重试")
+                    }
+                }
+            }
+        }, "gtrack-tdt-probe").start()
+    }
+
+    private fun showMapLoadingFeedback(message: String) {
+        mapLoadWatchdog?.let(mapFeedbackHandler::removeCallbacks)
+        mapLoadWatchdog = null
+        binding.mapStatusText.text = message
+        binding.mapStatus.visibility = View.VISIBLE
+    }
+
+    private fun clearMapLoadingFeedback() {
+        mapLoadWatchdog?.let(mapFeedbackHandler::removeCallbacks)
+        mapLoadWatchdog = null
+        if (::binding.isInitialized) binding.mapStatus.visibility = View.GONE
     }
 
     private fun centerOnDeviceLocation() {
@@ -422,6 +602,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     override fun onLowMemory() { super.onLowMemory(); mapView?.onLowMemory() }
     override fun onDestroy() {
         poll.removeCallbacksAndMessages(null)
+        gpsQualityHandler.removeCallbacksAndMessages(null)
+        mapFeedbackHandler.removeCallbacksAndMessages(null)
         (locationManager as? LocationListener)?.let { l ->
             try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(l) }
             catch (_: Exception) {}

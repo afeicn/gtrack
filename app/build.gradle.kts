@@ -11,8 +11,8 @@ android {
         applicationId = "com.gtrack.map"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-scaffold"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -30,6 +30,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.constraintlayout:constraintlayout:2.0.1")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

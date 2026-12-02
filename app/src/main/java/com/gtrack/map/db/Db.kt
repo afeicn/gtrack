@@ -113,7 +113,7 @@ object Db {
     }
 
     fun trackPoints(trackId: Long): List<Pair<Double, Double>> =
-        r.rawQuery("SELECT lat,lng FROM track_points WHERE track_id=? ORDER BY ts",
+        r.rawQuery("SELECT lat,lng FROM track_points WHERE track_id=? ORDER BY id",
             arrayOf(trackId.toString())).use { c ->
             buildList { while (c.moveToNext()) add(c.getDouble(0) to c.getDouble(1)) }
         }
@@ -140,9 +140,19 @@ object Db {
             if (c.moveToFirst()) Track(c.getLong(0), c.getString(1), c.getLong(2)) else null
         }
 
+    fun latestTrack(userId: Long): Track? =
+        r.rawQuery("SELECT id,title,start_at FROM tracks WHERE user_id=? ORDER BY id DESC LIMIT 1",
+            arrayOf(userId.toString())).use { c ->
+            if (c.moveToFirst()) Track(c.getLong(0), c.getString(1), c.getLong(2)) else null
+        }
+
     fun trackCount(userId: Long): Int =
         r.rawQuery("SELECT COUNT(*) FROM tracks WHERE user_id=?", arrayOf(userId.toString()))
             .use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+    fun isTrackClosed(trackId: Long): Boolean =
+        r.rawQuery("SELECT end_at FROM tracks WHERE id=?", arrayOf(trackId.toString()))
+            .use { c -> c.moveToFirst() && !c.isNull(0) }
 
     fun pointCount(userId: Long): Int =
         r.rawQuery("SELECT COUNT(*) FROM points WHERE user_id=?", arrayOf(userId.toString()))

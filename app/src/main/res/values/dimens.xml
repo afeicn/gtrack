@@ -1,0 +1,14 @@
+<resources>
+    <!-- Shared geometry for the map dock and the two-stage track page. -->
+    <dimen name="dock_side_margin">12dp</dimen>
+    <dimen name="dock_bottom_margin">12dp</dimen>
+    <dimen name="dock_content_padding">12dp</dimen>
+    <dimen name="dock_row_gap">10dp</dimen>
+    <dimen name="control_dock_gap">12dp</dimen>
+    <dimen name="dock_touch_target">72dp</dimen>
+    <dimen name="dock_gps_vertical_padding">7dp</dimen>
+    <dimen name="back_row_height">54dp</dimen>
+    <dimen name="back_touch_target">48dp</dimen>
+    <dimen name="back_icon_size">24dp</dimen>
+    <dimen name="track_slider_width">280dp</dimen>
+</resources>

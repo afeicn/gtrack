@@ -1,0 +1,441 @@
+package com.gtrack.map.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.gtrack.map.MainActivity
+import com.gtrack.map.R
+import com.gtrack.map.auth.Auth
+import com.gtrack.map.auth.Session
+import com.gtrack.map.databinding.ActivityTrackBinding
+import com.gtrack.map.db.Db
+import com.gtrack.map.track.TrackService
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/** Two-stage route flow: this page owns the explicit slide confirmation for start and stop. */
+class TrackActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityTrackBinding
+    private var session: Session? = null
+    private var mapView: MapView? = null
+    private var map: MapLibreMap? = null
+    private var trackSource: GeoJsonSource? = null
+    private var locationManager: LocationManager? = null
+    private var locationListener: LocationListener? = null
+    private var lastLocation: Location? = null
+    private var closedSummary = false
+    private var trackedStartAt = 0L
+    private var stoppedTrackId: Long? = null
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val refreshPage = object : Runnable {
+        override fun run() {
+            updateStats()
+            updateGpsStatus(lastLocation)
+            redrawPageTrack()
+            if (TrackService.recordingTrackId != null) handler.postDelayed(this, 1000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        MapLibre.getInstance(this)
+        session = Auth.currentUser(this)
+        if (session == null) {
+            finish()
+            return
+        }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding = ActivityTrackBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        val density = resources.displayMetrics.density
+        ViewCompat.setOnApplyWindowInsetsListener(binding.trackRoot) { _, insets ->
+            val status = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            (binding.trackHeader.layoutParams as FrameLayout.LayoutParams).topMargin =
+                (8 * density).toInt() + status.top
+            binding.trackHeader.requestLayout()
+            (binding.trackDock.layoutParams as FrameLayout.LayoutParams).bottomMargin =
+                resources.getDimension(R.dimen.dock_bottom_margin).toInt() + nav.bottom
+            binding.trackDock.requestLayout()
+            insets
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = returnToMain()
+        })
+        binding.btnTrackBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        binding.btnTrackDone.setOnClickListener { finish() }
+        binding.slideTrackAction.setOnSlideConfirmedListener {
+            if (TrackService.recordingTrackId == null) startRecording() else stopRecording()
+        }
+
+        mapView = binding.trackMapView
+        mapView?.onCreate(savedInstanceState)
+        mapView?.getMapAsync { readyMap ->
+            map = readyMap
+            readyMap.setStyle(MainActivity.OSM_STYLE) { style ->
+                val source = GeoJsonSource(
+                    "trackpage_line",
+                    Feature.fromGeometry(LineString.fromLngLats(emptyList())),
+                )
+                style.addSource(source)
+                style.addLayer(
+                    LineLayer("trackpage_line_layer", "trackpage_line").withProperties(
+                        PropertyFactory.lineColor("#C64037"),
+                        PropertyFactory.lineWidth(4.5f),
+                    ),
+                )
+                trackSource = source
+                redrawPageTrack()
+                centerOnCurrentTrack()
+            }
+        }
+
+        showCurrentMode()
+        renderRecentPoint()
+        startLocationUpdates()
+        handler.post(refreshPage)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        mapView?.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mapView?.onResume()
+        startLocationUpdates()
+        showCurrentMode()
+        handler.removeCallbacks(refreshPage)
+        handler.post(refreshPage)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(refreshPage)
+        stopLocationUpdates()
+        mapView?.onPause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        mapView?.onStop()
+        super.onStop()
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        mapView?.onLowMemory()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        mapView?.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        stopLocationUpdates()
+        mapView?.onDestroy()
+        super.onDestroy()
+    }
+
+    private fun showCurrentMode() {
+        if (closedSummary) return
+        val trackId = TrackService.recordingTrackId
+        if (trackId == null) {
+            trackedStartAt = 0L
+            binding.slideTrackAction.visibility = View.VISIBLE
+            binding.slideTrackAction.isEnabled = true
+            binding.slideTrackAction.setAction(SlideConfirmView.Action.START)
+            binding.btnTrackDone.visibility = View.GONE
+            binding.trackInfoTitle.text = "准备开始记录"
+            binding.trackInfoMessage.text = "滑动下方控件后开始采集位置，里程和时长会保存在本机。"
+            binding.trackDistance.text = "0.00 km"
+            binding.trackDuration.text = "00:00:00"
+            return
+        }
+
+        stoppedTrackId = null
+        trackedStartAt = Db.activeTrack(session!!.userId)?.startAt ?: TrackService.recordingStartedAt
+        binding.slideTrackAction.visibility = View.VISIBLE
+        binding.slideTrackAction.isEnabled = true
+        binding.slideTrackAction.setAction(SlideConfirmView.Action.STOP)
+        binding.btnTrackDone.visibility = View.GONE
+        binding.trackInfoTitle.text = "正在记录本次轨迹"
+        binding.trackInfoMessage.text = "当前位置和里程将持续记录；滑动下方控件确认停止。"
+        updateStats()
+    }
+
+    private fun returnToMain() {
+        if (TrackService.recordingTrackId != null) {
+            MainActivity.pendingTrackBackNotice = true
+        }
+        finish()
+    }
+
+    private fun renderRecentPoint() {
+        val uid = session?.userId ?: return
+        val point = Db.pointsOf(uid).lastOrNull() ?: return
+        binding.trackRecentText.text = "最近记录：%s · %s · 共 %d 个".format(
+            point.title,
+            SimpleDateFormat("HH:mm", Locale.CHINA).format(Date(point.createdAt)),
+            Db.pointCount(uid),
+        )
+        binding.trackRecentRow.visibility = View.VISIBLE
+    }
+
+    private fun startRecording() {
+        val uid = session?.userId ?: return
+        if (TrackService.recordingTrackId != null) {
+            showCurrentMode()
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            binding.root.showGtrackMessage("需要定位权限才能开始轨迹")
+            return
+        }
+
+        val title = "轨迹 " + SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date())
+        val id = Db.startTrack(uid, title)
+        TrackService.markStarting(id)
+        Intent(this, TrackService::class.java).also {
+            it.action = TrackService.ACTION_START
+            it.putExtra(TrackService.EXTRA_TRACK_ID, id)
+        }.let { startService(it) }
+        trackedStartAt = TrackService.recordingStartedAt
+        showCurrentMode()
+        handler.removeCallbacks(refreshPage)
+        handler.post(refreshPage)
+    }
+
+    private fun stopRecording() {
+        val trackId = TrackService.recordingTrackId ?: return
+        binding.slideTrackAction.isEnabled = false
+        val startedAt = Db.activeTrack(session!!.userId)?.startAt ?: TrackService.recordingStartedAt
+        startService(Intent(this, TrackService::class.java).apply { action = TrackService.ACTION_STOP })
+
+        val deadline = System.currentTimeMillis() + 3000L
+        val waitForClose = object : Runnable {
+            override fun run() {
+                if (Db.isTrackClosed(trackId)) {
+                    showClosedSummary(trackId, startedAt)
+                } else if (System.currentTimeMillis() < deadline) {
+                    handler.postDelayed(this, 100L)
+                } else {
+                    binding.slideTrackAction.isEnabled = true
+                    showCurrentMode()
+                    binding.root.showGtrackMessage("停止尚未完成，请再试一次")
+                }
+            }
+        }
+        handler.post(waitForClose)
+    }
+
+    private fun showClosedSummary(trackId: Long, startedAt: Long) {
+        if (closedSummary) return
+        closedSummary = true
+        stoppedTrackId = trackId
+        trackedStartAt = startedAt
+        binding.slideTrackAction.visibility = View.GONE
+        binding.btnTrackDone.visibility = View.VISIBLE
+        binding.trackInfoTitle.text = "轨迹已保存"
+        binding.trackInfoMessage.text = if (Db.isTrackClosed(trackId)) {
+            "本次轨迹已闭合并保存在本机。"
+        } else {
+            "轨迹停止完成。"
+        }
+        binding.trackDistance.text = "%.2f km".format(Db.trackDistanceM(trackId) / 1000.0)
+        binding.trackDuration.text = formatDuration(System.currentTimeMillis() - startedAt)
+        redrawPageTrack()
+    }
+
+    private fun updateStats() {
+        if (closedSummary) return
+        if (TrackService.recordingTrackId == null) {
+            binding.trackDistance.text = "0.00 km"
+            binding.trackDuration.text = "00:00:00"
+            return
+        }
+        binding.trackDistance.text = "%.2f km".format(TrackService.currentDistanceM / 1000.0)
+        binding.trackDuration.text = formatDuration(System.currentTimeMillis() - trackedStartAt)
+    }
+
+    private fun formatDuration(millis: Long): String {
+        val hours = TimeUnit.MILLISECONDS.toHours(millis)
+        val minutes = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
+        val seconds = TimeUnit.MILLISECONDS.toSeconds(millis) % 60
+        return "%02d:%02d:%02d".format(hours, minutes, seconds)
+    }
+
+    private fun redrawPageTrack() {
+        val source = trackSource ?: return
+        val uid = session?.userId ?: return
+        val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
+        val points = track?.let { Db.trackPoints(it.id) }.orEmpty()
+            .map { Point.fromLngLat(it.second, it.first) }
+        source.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(points)))
+    }
+
+    private fun centerOnCurrentTrack() {
+        val m = map ?: return
+        val uid = session?.userId ?: return
+        val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
+        val coordinates = track?.let { Db.trackPoints(it.id) }.orEmpty()
+        if (coordinates.size >= 2) {
+            val points = coordinates.map { LatLng(it.first, it.second) }
+            val bounds = LatLngBounds.Builder().includes(points).build()
+            val density = resources.displayMetrics.density
+            m.animateCamera(
+                CameraUpdateFactory.newLatLngBounds(
+                    bounds,
+                    (32 * density).toInt(),
+                    (260 * density).toInt(),
+                    (32 * density).toInt(),
+                    (280 * density).toInt(),
+                ),
+                500,
+            )
+        } else {
+            val target = lastLocation?.let { LatLng(it.latitude, it.longitude) }
+            if (target != null) m.animateCamera(CameraUpdateFactory.newLatLngZoom(target, 15.0), 350)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startLocationUpdates() {
+        if (locationListener != null) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            updateGpsStatus(null)
+            return
+        }
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                lastLocation = location
+                updateGpsStatus(location)
+            }
+            override fun onProviderDisabled(provider: String) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+        }
+        locationManager = manager
+        locationListener = listener
+        try {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000L, 0f, listener)
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, listener)
+            lastLocation = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            updateGpsStatus(lastLocation)
+        } catch (_: SecurityException) {
+            locationListener = null
+        }
+    }
+
+    private fun stopLocationUpdates() {
+        val listener = locationListener ?: return
+        try {
+            locationManager?.removeUpdates(listener)
+        } catch (_: SecurityException) {
+        }
+        locationManager = null
+        locationListener = null
+    }
+
+    private fun updateGpsStatus(location: Location?) {
+        val accuracy = location
+            ?.takeIf { it.hasAccuracy() && System.currentTimeMillis() - it.time <= 20_000L }
+            ?.accuracy
+        val label: String
+        val dot: Int
+        val color: Int
+        when {
+            accuracy == null -> {
+                label = "GPS 信号待更新"
+                dot = R.drawable.dot_muted
+                color = R.color.muted
+            }
+            accuracy <= 10f -> {
+                label = "GPS 精度良好 · ±%.0f m".format(accuracy)
+                dot = R.drawable.dot_green
+                color = R.color.green_bright
+            }
+            accuracy <= 30f -> {
+                label = "GPS 精度一般 · ±%.0f m".format(accuracy)
+                dot = R.drawable.dot_amber
+                color = R.color.amber
+            }
+            else -> {
+                label = "GPS 精度较弱 · ±%.0f m".format(accuracy)
+                dot = R.drawable.dot_record
+                color = R.color.record
+            }
+        }
+        binding.trackGpsText.text = label
+        binding.trackGpsText.setTextColor(ContextCompat.getColor(this, color))
+        binding.trackGpsDot.setBackgroundResource(dot)
+
+        val miniLabel = when {
+            accuracy == null -> "GPS 信号待更新"
+            accuracy <= 10f -> "GPS 精度良好 · 可采集"
+            accuracy <= 30f -> "GPS 精度一般 · 可采集"
+            else -> "GPS 精度较弱"
+        }
+        val miniTextColor = when {
+            accuracy == null -> R.color.muted
+            accuracy <= 10f -> R.color.ink
+            accuracy <= 30f -> R.color.ink_soft
+            else -> R.color.record
+        }
+        val miniBackground = when {
+            accuracy == null -> R.drawable.bg_gps_mini_neutral
+            accuracy <= 10f -> R.drawable.bg_gps_mini
+            accuracy <= 30f -> R.drawable.bg_gps_mini_amber
+            else -> R.drawable.bg_gps_mini_record
+        }
+        binding.trackGpsMiniText.text = miniLabel
+        binding.trackGpsMiniText.setTextColor(ContextCompat.getColor(this, miniTextColor))
+        binding.trackGpsMiniDot.setBackgroundResource(dot)
+        binding.trackGpsMiniAcc.text = accuracy?.let { "±%.0f m".format(it) } ?: "±— m"
+        binding.trackGpsMiniAcc.setTextColor(ContextCompat.getColor(this, miniTextColor))
+        binding.trackGpsMini.setBackgroundResource(miniBackground)
+    }
+}

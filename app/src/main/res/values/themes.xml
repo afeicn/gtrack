@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="ThemeOverlay.Gtrack.PointSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="colorPrimary">@color/green</item>
+        <item name="colorOnPrimary">@color/cream</item>
+        <item name="colorSurface">@color/cream</item>
+        <item name="colorSurfaceContainerHigh">@color/cream</item>
+        <item name="colorOnSurface">@color/ink</item>
+    </style>
+
+    <style name="ShapeAppearance.Gtrack.AlertDialog" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="Widget.Gtrack.MaterialAlertDialog" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@color/cream</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Gtrack.AlertDialog</item>
+    </style>
+
+    <style name="ThemeOverlay.Gtrack.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/green</item>
+        <item name="colorOnPrimary">@color/cream</item>
+        <item name="colorSurface">@color/cream</item>
+        <item name="colorSurfaceContainerHigh">@color/cream</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="alertDialogStyle">@style/Widget.Gtrack.MaterialAlertDialog</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Gtrack.AlertDialog</item>
+    </style>
+
     <style name="Theme.Gtrack" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/green</item>
         <item name="colorOnPrimary">@color/white</item>

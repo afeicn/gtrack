@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -12,10 +13,14 @@
     <LinearLayout
         android:id="@+id/recordBar"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
+        android:layout_height="64dp"
         android:layout_gravity="top"
         android:layout_marginTop="30dp"
         android:background="@drawable/bg_record_bar"
+        android:clickable="true"
+        android:contentDescription="正在记录轨迹，点击打开轨迹页滑动停止"
+        android:focusable="true"
+        android:foreground="@drawable/ripple_touch_target"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="18dp"
@@ -41,9 +46,27 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="end"
-            android:text="本机保存"
+            android:text="打开轨迹页"
             android:textColor="#CCFFFFFF"
             android:textSize="11sp" />
+
+        <FrameLayout
+            android:id="@+id/btnSettingsRecording"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:clickable="true"
+            android:contentDescription="设置"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/cream" />
+        </FrameLayout>
     </LinearLayout>
 
     <!-- 顶部极简条：品牌 + GPS + 设置 -->
@@ -225,6 +248,7 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
                 android:minWidth="104dp"
                 android:orientation="vertical">
 
@@ -245,77 +269,159 @@
                     android:textSize="20sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/btnTrackOverview"
+                android:layout_width="72dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_action_secondary"
+                android:clickable="true"
+                android:contentDescription="全览当前轨迹"
+                android:focusable="true"
+                android:foreground="@drawable/ripple_touch_target">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:text="全览\n轨迹"
+                    android:textColor="@color/ink_soft"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
         </LinearLayout>
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/mapStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="82dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_map_status"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/mapStatusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="底图加载较慢 · 点位仍会本机保存"
+            android:textColor="@color/cream"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/btnMapRetry"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="重试"
+            android:textColor="@color/green_bright"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- 右下控制列：定位 / 图层（视觉 56，热区 72） -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/dockControls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <LinearLayout
         android:id="@+id/controlCol"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="172dp"
-        android:orientation="vertical">
+        android:layout_marginEnd="@dimen/dock_side_margin"
+        android:layout_marginBottom="@dimen/control_dock_gap"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toTopOf="@id/dock"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <FrameLayout
+            android:id="@+id/btnLocate"
             android:layout_width="72dp"
-            android:layout_height="72dp">
+            android:layout_height="72dp"
+            android:clickable="true"
+            android:contentDescription="定位到当前位置"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target">
 
-            <Button
-                android:id="@+id/btnLocate"
+            <TextView
                 android:layout_width="56dp"
                 android:layout_height="56dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_float_control"
+                android:background="@drawable/bg_float_control_circle"
+                android:clickable="false"
                 android:drawableTop="@drawable/ic_locate"
                 android:drawablePadding="1dp"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:gravity="center"
                 android:paddingTop="9dp"
                 android:paddingBottom="6dp"
-                android:stateListAnimator="@null"
                 android:text="定位"
                 android:textColor="@color/ink_soft"
                 android:textSize="9sp"
-                android:textStyle="bold"
-                android:contentDescription="定位到当前位置" />
+                android:textStyle="bold" />
         </FrameLayout>
 
         <FrameLayout
             android:layout_width="72dp"
             android:layout_height="72dp"
-            android:layout_marginTop="-8dp">
+            android:layout_marginTop="0dp"
+            android:id="@+id/btnLayers"
+            android:clickable="true"
+            android:contentDescription="切换地图图层"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target">
 
-            <Button
-                android:id="@+id/btnLayers"
+            <TextView
                 android:layout_width="56dp"
                 android:layout_height="56dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_float_control"
+                android:background="@drawable/bg_float_control_circle"
+                android:clickable="false"
                 android:drawableTop="@drawable/ic_layers"
                 android:drawablePadding="1dp"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:gravity="center"
                 android:paddingTop="9dp"
                 android:paddingBottom="6dp"
-                android:stateListAnimator="@null"
                 android:text="图层"
                 android:textColor="@color/ink_soft"
                 android:textSize="9sp"
-                android:textStyle="bold"
-                android:contentDescription="切换地图图层" />
+                android:textStyle="bold" />
         </FrameLayout>
     </LinearLayout>
 
     <!-- 底部操作卡 -->
     <LinearLayout
         android:id="@+id/dock"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginStart="@dimen/dock_side_margin"
+        android:layout_marginEnd="@dimen/dock_side_margin"
+        android:layout_marginBottom="@dimen/dock_bottom_margin"
         android:background="@drawable/bg_dock"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="@dimen/dock_content_padding"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
         <LinearLayout
             android:id="@+id/gpsMini"
@@ -325,9 +431,9 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="12dp"
-            android:paddingTop="7dp"
+            android:paddingTop="@dimen/dock_gps_vertical_padding"
             android:paddingEnd="12dp"
-            android:paddingBottom="7dp">
+            android:paddingBottom="@dimen/dock_gps_vertical_padding">
 
             <View
                 android:id="@+id/gpsMiniDot"
@@ -360,64 +466,103 @@
             android:id="@+id/actionRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/dock_row_gap"
             android:orientation="horizontal">
 
-            <Button
+            <FrameLayout
                 android:id="@+id/btnPoint"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="1.06"
-                android:background="@drawable/bg_action_primary"
-                android:drawableStart="@drawable/ic_plus"
-                android:drawablePadding="6dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="10dp"
-                android:stateListAnimator="@null"
-                android:text="记录点位"
-                android:textColor="@color/white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_height="@dimen/dock_touch_target"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="记录点位"
+                android:focusable="true"
+                android:foreground="@drawable/ripple_touch_target">
 
-            <Button
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_action_stadium_primary"
+                    android:clickable="false"
+                    android:drawableStart="@drawable/ic_plus"
+                    android:drawablePadding="6dp"
+                    android:focusable="false"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="10dp"
+                    android:text="记录点位"
+                    android:textColor="@color/cream"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <FrameLayout
                 android:id="@+id/btnTrack"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
-                android:layout_weight="0.94"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_action_secondary"
-                android:drawableStart="@drawable/ic_route"
-                android:drawablePadding="6dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="8dp"
-                android:stateListAnimator="@null"
-                android:text="开始轨迹"
-                android:textColor="@color/ink_soft"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_height="@dimen/dock_touch_target"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:clickable="true"
+                android:contentDescription="开始轨迹"
+                android:focusable="true"
+                android:foreground="@drawable/ripple_touch_target">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_action_stadium_secondary"
+                    android:clickable="false"
+                    android:drawableStart="@drawable/ic_route"
+                    android:drawablePadding="6dp"
+                    android:focusable="false"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="8dp"
+                    android:text="开始轨迹"
+                    android:textColor="@color/ink_soft"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
         </LinearLayout>
 
-        <Button
+        <FrameLayout
             android:id="@+id/btnStop"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_stop"
-            android:drawableStart="@drawable/ic_stopfill"
-            android:drawablePadding="8dp"
-            android:paddingStart="18dp"
-            android:stateListAnimator="@null"
-            android:text="停止轨迹"
-            android:textColor="@color/white"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:layout_height="@dimen/dock_touch_target"
+            android:layout_marginTop="@dimen/dock_row_gap"
+            android:clickable="true"
+            android:contentDescription="停止轨迹，打开滑动确认"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_action_stadium_record"
+                android:clickable="false"
+                android:drawableStart="@drawable/ic_stopfill"
+                android:drawablePadding="8dp"
+                android:focusable="false"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:paddingStart="18dp"
+                android:text="停止轨迹"
+                android:textColor="@color/cream"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/recentRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/dock_row_gap"
             android:background="@drawable/bg_recent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -440,4 +585,5 @@
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </FrameLayout>

@@ -2,7 +2,6 @@ package com.gtrack.map.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updatePadding
 import com.gtrack.map.MainActivity
@@ -58,7 +57,7 @@ class AuthActivity : AppCompatActivity() {
         val p = binding.etPassword.text.toString()
         val err = if (login) Auth.login(this, u, p) else Auth.register(this, u, p)
         if (err != null) {
-            Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+            binding.root.showGtrackMessage(err)
             return
         }
         startActivity(Intent(this, MainActivity::class.java))

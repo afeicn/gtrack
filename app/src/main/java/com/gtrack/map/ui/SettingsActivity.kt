@@ -3,10 +3,10 @@ package com.gtrack.map.ui
 import android.content.Intent
 import android.os.Bundle
 import android.widget.EditText
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.updatePadding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gtrack.map.MainActivity
 import com.gtrack.map.auth.Auth
 import com.gtrack.map.databinding.ActivitySettingsBinding
@@ -50,14 +50,14 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowBasemap.setOnClickListener {
             val next = if (prefs.getString("basemap", "osm") == "osm") "tdt" else "osm"
             if (next == "tdt" && key().isEmpty()) {
-                Toast.makeText(this, "请先设置天地图密钥", Toast.LENGTH_SHORT).show()
+                binding.root.showGtrackMessage("请先设置天地图密钥")
                 return@setOnClickListener
             }
             prefs.edit().putString("basemap", next).apply()
             render()
-            Toast.makeText(this,
+            binding.root.showGtrackMessage(
                 if (next == "tdt") "已切换：天地图影像" else "已切换：OSM 矢量",
-                Toast.LENGTH_SHORT).show()
+            )
         }
 
         binding.rowKey.setOnClickListener {
@@ -65,19 +65,24 @@ class SettingsActivity : AppCompatActivity() {
                 hint = "天地图浏览器端 key"
                 setText(key())
                 setSingleLine()
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
-            AlertDialog.Builder(this).setTitle("天地图密钥")
+            MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+                .setGtrackSurface()
+                .setTitle("天地图密钥")
                 .setView(et)
                 .setPositiveButton("保存") { _, _ ->
                     prefs.edit().putString("tdt_key", et.text.toString().trim()).apply()
                     render()
-                    Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show()
+                    binding.root.showGtrackMessage("已保存")
                 }
-                .setNegativeButton("取消", null).show()
+                .setNegativeButton("取消", null).showGtrackDialog()
         }
 
         binding.btnLogout.setOnClickListener {
-            AlertDialog.Builder(this).setTitle("退出登录")
+            MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+                .setGtrackSurface()
+                .setTitle("退出登录")
                 .setMessage("退出后本机数据保留，重新登录即可继续。")
                 .setPositiveButton("退出") { _, _ ->
                     Auth.logout(this)
@@ -86,7 +91,7 @@ class SettingsActivity : AppCompatActivity() {
                     }.also { startActivity(it) }
                     finishAffinity()
                 }
-                .setNegativeButton("取消", null).show()
+                .setNegativeButton("取消", null).showGtrackDialog()
         }
     }
 

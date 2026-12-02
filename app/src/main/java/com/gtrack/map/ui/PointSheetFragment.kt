@@ -16,6 +16,8 @@ import org.maplibre.android.geometry.LatLng
 /** 打点底部 sheet：保存按钮随键盘上移，永不被顶起遮挡。 */
 class PointSheetFragment : BottomSheetDialogFragment() {
 
+    override fun getTheme(): Int = com.gtrack.map.R.style.ThemeOverlay_Gtrack_PointSheet
+
     interface OnSave { fun onSavePoint(latLng: LatLng, title: String, note: String) }
 
     private var _b: SheetPointBinding? = null
@@ -59,7 +61,10 @@ class PointSheetFragment : BottomSheetDialogFragment() {
         }
         dialog?.window?.let {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, false)
-            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            it.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING,
+            )
         }
         (dialog as? BottomSheetDialog)?.behavior?.apply {
             skipCollapsed = true
@@ -74,6 +79,12 @@ class PointSheetFragment : BottomSheetDialogFragment() {
         }
         b.btnClose.setOnClickListener { dismiss() }
         b.etTitle.requestFocus()
+        view.post {
+            dialog?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window, view)
+                    .show(WindowInsetsCompat.Type.ime())
+            }
+        }
     }
 
     override fun onDestroyView() { super.onDestroyView(); _b = null }
