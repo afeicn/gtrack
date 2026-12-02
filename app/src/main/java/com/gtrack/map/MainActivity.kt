@@ -50,9 +50,11 @@ import org.maplibre.android.plugins.annotation.SymbolManager
 import org.maplibre.android.plugins.annotation.SymbolOptions
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.HillshadeLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.RasterDemSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
@@ -242,6 +244,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         get() = prefs.getString("basemap", "osm") ?: "osm"
         set(v) { prefs.edit().putString("basemap", v).apply() }
 
+    private val hillshadeEnabled: Boolean
+        get() = prefs.getBoolean("hillshade", basemap != "tdt")
+
     private fun toggleBasemap() {
         if (basemap == "osm" && tdtKey().isEmpty()) {
             binding.root.showGtrackMessage("请先在设置中配置天地图密钥")
@@ -281,15 +286,51 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         val key = tdtKey()
         if (key.isEmpty()) return
         val baseLayer = if (basemap == "ter") "ter" else "img"
-        listOf(baseLayer, "cia").forEach { layer ->
-            val maxZoom = when (layer) {
-                "ter" -> 14f
-                else -> 18f
-            }
-            style.addSource(RasterSource("tdt_$layer",
-                TileSet("1.0.0", tdtTileUrl(layer, key)).apply { minZoom = 1f; this.maxZoom = maxZoom }))
-            style.addLayer(RasterLayer("tdt_${layer}_l", "tdt_$layer"))
-            Log.d("GTRACK", "TDT raster layer installed: $layer")
+        val baseMaxZoom = if (baseLayer == "ter") 14f else 18f
+        style.addSource(RasterSource("tdt_$baseLayer",
+            TileSet("1.0.0", tdtTileUrl(baseLayer, key)).apply {
+                minZoom = 1f
+                maxZoom = baseMaxZoom
+            }))
+        val baseLayerId = "tdt_${baseLayer}_l"
+        style.addLayer(RasterLayer(baseLayerId, "tdt_$baseLayer"))
+        Log.d("GTRACK", "TDT raster layer installed: $baseLayer")
+
+        addHillshadeLayer(style, aboveLayerId = baseLayerId)
+
+        style.addSource(RasterSource("tdt_cia",
+            TileSet("1.0.0", tdtTileUrl("cia", key)).apply { minZoom = 1f; maxZoom = 18f }))
+        style.addLayer(RasterLayer("tdt_cia_l", "tdt_cia"))
+        Log.d("GTRACK", "TDT raster layer installed: cia")
+    }
+
+    private fun addHillshadeLayer(style: Style, aboveLayerId: String? = null) {
+        if (!hillshadeEnabled || style.getSource("gtrack_hillshade_dem") != null) return
+
+        val tiles = TileSet(
+            "1.0.0",
+            "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+        ).apply {
+            minZoom = 0f
+            maxZoom = 15f
+            encoding = "terrarium"
+            attribution = "Elevation data by Open Elevation / Mapzen"
+        }
+        style.addSource(RasterDemSource("gtrack_hillshade_dem", tiles, 256))
+
+        val hillshade = HillshadeLayer("gtrack_hillshade", "gtrack_hillshade_dem").withProperties(
+            PropertyFactory.hillshadeIlluminationDirection(315f),
+            PropertyFactory.hillshadeIlluminationAnchor("map"),
+            PropertyFactory.hillshadeExaggeration(0.48f),
+            PropertyFactory.hillshadeAccentColor("rgba(18, 25, 21, 0.34)"),
+            PropertyFactory.hillshadeShadowColor("rgba(16, 23, 20, 0.32)"),
+            PropertyFactory.hillshadeHighlightColor("rgba(255, 247, 222, 0.35)"),
+        )
+        if (aboveLayerId != null && style.getLayer(aboveLayerId) != null) {
+            style.addLayerAbove(hillshade, aboveLayerId)
+        } else {
+            // 深色矢量样式首层是背景色；插在其后、所有道路和注记之前。
+            style.addLayerAt(hillshade, 1.coerceAtMost(style.getLayers().size))
         }
     }
 
@@ -303,6 +344,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     // ---------- 样式装载后：点/轨迹重绘 ----------
     private fun onStyle(style: Style) {
         val m = map ?: return
+        if (basemap == "osm") addHillshadeLayer(style)
         setupLocationLayer(style)
         Log.d("GTRACK", "style loaded, basemap=$basemap")
         symbolManager = SymbolManager(mapView!!, m, style, null, null).apply {
