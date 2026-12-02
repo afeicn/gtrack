@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             if (TrackService.recordingTrackId == null) Db.endTrack(it.id, Db.trackDistanceM(it.id))
         }
 
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

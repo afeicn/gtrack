@@ -7,8 +7,8 @@
         <item name="colorError">@color/record</item>
         <item name="android:colorBackground">@color/warm_white</item>
         <item name="colorSurface">@color/cream</item>
-        <item name="android:statusBarColor">@color/forest</item>
-        <item name="android:navigationBarColor">@color/forest</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
@@ -18,8 +18,8 @@
 
     <style name="Theme.Gtrack.Settings">
         <item name="android:windowBackground">@color/warm_white</item>
-        <item name="android:statusBarColor">@color/warm_white</item>
-        <item name="android:navigationBarColor">@color/warm_white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

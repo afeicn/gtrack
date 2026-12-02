@@ -23,12 +23,17 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         val density = resources.displayMetrics.density
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+            val status = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            (binding.settingsHeader.layoutParams as android.widget.LinearLayout.LayoutParams)
+                .topMargin = (8 * density).toInt() + status.top
+            binding.settingsHeader.requestLayout()
             binding.settingsScroll.updatePadding(bottom = nav.bottom)
             insets
         }
