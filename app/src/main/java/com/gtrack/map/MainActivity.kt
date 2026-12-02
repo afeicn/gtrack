@@ -13,19 +13,29 @@ import android.os.Looper
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.content.Context
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.gtrack.map.auth.Auth
 import com.gtrack.map.auth.Session
 import com.gtrack.map.databinding.ActivityMainBinding
 import com.gtrack.map.db.Db
 import com.gtrack.map.export.ExportShare
 import com.gtrack.map.export.MapSnapshotExporter
+import com.gtrack.map.search.PlaceSearchResult
+import com.gtrack.map.search.TiandituSearchClient
 import com.gtrack.map.track.TrackService
 import com.gtrack.map.ui.AuthActivity
 import com.gtrack.map.ui.PointSheetFragment
 import com.gtrack.map.ui.SettingsActivity
 import com.gtrack.map.ui.showGtrackMessage
+import com.gtrack.map.ui.setGtrackSurface
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -39,12 +49,14 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.plugins.annotation.SymbolManager
 import org.maplibre.android.plugins.annotation.SymbolOptions
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import java.text.SimpleDateFormat
@@ -68,6 +80,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     private var map: MapLibreMap? = null
     private var symbolManager: SymbolManager? = null
     private var trackSource: GeoJsonSource? = null
+    private var searchHighlightSource: GeoJsonSource? = null
+    private var currentSearchResult: PlaceSearchResult? = null
+    private var searchExpanded = false
     private var session: Session? = null
 
     private val prefs by lazy { getSharedPreferences("gtrack_settings", MODE_PRIVATE) }
@@ -156,6 +171,15 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         }
 
         binding.btnLocate.setOnClickListener { centerOnDeviceLocation() }
+        binding.btnSearch.setOnClickListener {
+            if (searchExpanded) submitPlaceSearch() else showPlaceSearch()
+        }
+        binding.etHeaderSearch.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                submitPlaceSearch()
+                true
+            } else false
+        }
         binding.btnLayers.setOnClickListener { toggleBasemap() }
         binding.btnSettings.setOnClickListener {
             openSettings()
@@ -283,6 +307,21 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         }
         trackSource = src
 
+        var highlight = style.getSourceAs<GeoJsonSource>("search-highlight")
+        if (highlight == null) {
+            highlight = GeoJsonSource("search-highlight", FeatureCollection.fromFeatures(emptyList()))
+            style.addSource(highlight)
+            style.addLayer(CircleLayer("search-highlight-circle", "search-highlight").withProperties(
+                PropertyFactory.circleRadius(11f),
+                PropertyFactory.circleColor("#F2B137"),
+                PropertyFactory.circleOpacity(0.94f),
+                PropertyFactory.circleStrokeColor("#FFFEFA"),
+                PropertyFactory.circleStrokeWidth(3f),
+            ))
+        }
+        searchHighlightSource = highlight
+        currentSearchResult?.let(::setSearchHighlight)
+
         redrawPoints()
         redrawTrack()
         val activeTrack = session?.userId?.let(Db::activeTrack)
@@ -357,6 +396,193 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         startActivityForResult(Intent(this, SettingsActivity::class.java), REQ_SETTINGS)
     }
 
+    private fun showPlaceSearch() {
+        if (tdtKey().isBlank()) {
+            binding.root.showGtrackMessage("请先在设置里配置天地图密钥")
+            return
+        }
+        searchExpanded = true
+        binding.headerBrand.visibility = View.GONE
+        binding.headerSpacer.visibility = View.GONE
+        binding.gpsPill.visibility = View.GONE
+        binding.etHeaderSearch.visibility = View.VISIBLE
+        binding.etHeaderSearch.text.clear()
+        binding.etHeaderSearch.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.showSoftInput(binding.etHeaderSearch, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    override fun onBackPressed() {
+        if (searchExpanded) {
+            collapsePlaceSearch()
+            return
+        }
+        super.onBackPressed()
+    }
+
+    private fun collapsePlaceSearch() {
+        if (!searchExpanded) return
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(binding.etHeaderSearch.windowToken, 0)
+        binding.etHeaderSearch.clearFocus()
+        binding.etHeaderSearch.visibility = View.GONE
+        binding.headerBrand.visibility = View.VISIBLE
+        binding.headerSpacer.visibility = View.VISIBLE
+        binding.gpsPill.visibility = View.VISIBLE
+        searchExpanded = false
+    }
+
+    private fun submitPlaceSearch() {
+        val keyword = binding.etHeaderSearch.text.toString().trim()
+        if (keyword.isBlank()) {
+            binding.root.showGtrackMessage("请输入地点名称")
+            return
+        }
+        val key = tdtKey()
+        if (key.isBlank()) {
+            collapsePlaceSearch()
+            binding.root.showGtrackMessage("请先在设置里配置天地图密钥")
+            return
+        }
+        val mapBound = searchMapBound()
+        binding.btnSearch.isEnabled = false
+        val originalHint = binding.etHeaderSearch.hint
+        binding.etHeaderSearch.hint = "正在搜索…"
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(binding.etHeaderSearch.windowToken, 0)
+        Thread({
+            try {
+                val found = TiandituSearchClient.search(keyword, mapBound, key)
+                runOnUiThread {
+                    binding.btnSearch.isEnabled = true
+                    binding.etHeaderSearch.hint = originalHint
+                    if (found.isEmpty()) {
+                        binding.root.showGtrackMessage("没有找到附近地点，试试更具体的名称")
+                    } else {
+                        collapsePlaceSearch()
+                        showPlaceSearchResults(found)
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    binding.btnSearch.isEnabled = true
+                    binding.etHeaderSearch.hint = originalHint
+                    binding.root.showGtrackMessage("地点搜索失败，请检查网络后重试")
+                }
+            }
+        }, "gtrack-place-search").start()
+    }
+
+    private fun showPlaceSearchResults(found: List<PlaceSearchResult>) {
+        val density = resources.displayMetrics.density
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * density).toInt(), 0, (20 * density).toInt(), (8 * density).toInt())
+        }
+        content.addView(TextView(this).apply {
+            text = "找到 ${found.size} 个地点 · 点击名称查看"
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+            textSize = 12f
+            setPadding(0, 0, 0, (10 * density).toInt())
+        })
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(rows)
+        }
+        content.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            (360 * density).toInt(),
+        ))
+        val dialog = MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("附近地点")
+            .setView(content)
+            .setNegativeButton("关闭", null)
+            .create()
+        found.forEach { place -> rows.addView(createSearchResultRow(place, dialog)) }
+        dialog.setOnDismissListener { collapsePlaceSearch() }
+        dialog.show()
+    }
+
+    private fun searchMapBound(): String {
+        val bounds = map?.projection?.visibleRegion?.latLngBounds
+        if (bounds != null) {
+            return "${bounds.longitudeWest},${bounds.latitudeSouth},${bounds.longitudeEast},${bounds.latitudeNorth}"
+        }
+        val center = map?.cameraPosition?.target ?: lastKnownLatLng()
+        return center?.let {
+            "${it.longitude - 0.25},${it.latitude - 0.25},${it.longitude + 0.25},${it.latitude + 0.25}"
+        } ?: "-180,-85,180,85"
+    }
+
+    private fun createSearchResultRow(place: PlaceSearchResult, dialog: androidx.appcompat.app.AlertDialog): View {
+        val density = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((14 * density).toInt(), (12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt())
+            setBackgroundResource(R.drawable.bg_settings_card)
+            isClickable = true
+            isFocusable = true
+            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.ripple_touch_target)
+        }
+        val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        details.addView(TextView(this).apply {
+            text = place.name
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ink))
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 1
+        })
+        val subtitle = listOf(place.address, place.category).filter { it.isNotBlank() }.joinToString(" · ")
+            .ifBlank { "%.5f, %.5f".format(Locale.US, place.latitude, place.longitude) }
+        details.addView(TextView(this).apply {
+            text = subtitle
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+            textSize = 11f
+            maxLines = 2
+            setPadding(0, (4 * density).toInt(), 0, 0)
+        })
+        row.addView(details, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val markButton = TextView(this).apply {
+            text = "到此打点"
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ink_soft))
+            textSize = 11f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding((10 * density).toInt(), (9 * density).toInt(), (10 * density).toInt(), (9 * density).toInt())
+            setBackgroundResource(R.drawable.bg_action_secondary)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                dialog.dismiss()
+                selectSearchResult(place, openPointEntry = true)
+            }
+        }
+        row.addView(markButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * density).toInt() })
+        row.setOnClickListener {
+            dialog.dismiss()
+            selectSearchResult(place, openPointEntry = false)
+        }
+        return row.apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = (8 * density).toInt() }
+        }
+    }
+
+    private fun selectSearchResult(place: PlaceSearchResult, openPointEntry: Boolean) {
+        currentSearchResult = place
+        setSearchHighlight(place)
+        val target = LatLng(place.latitude, place.longitude)
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, 16.0), 600)
+        if (openPointEntry) openPointSheet(target, place.name)
+    }
+
+    private fun setSearchHighlight(place: PlaceSearchResult) {
+        searchHighlightSource?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude)))
+    }
+
     @Deprecated("Settings returns the map export action through this callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -382,8 +608,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     }
 
     // ---------- 打点 ----------
-    private fun openPointSheet(latLng: LatLng) {
-        PointSheetFragment.of(latLng).show(supportFragmentManager, "point")
+    private fun openPointSheet(latLng: LatLng, title: String? = null) {
+        PointSheetFragment.of(latLng, title).show(supportFragmentManager, "point")
     }
 
     override fun onSavePoint(latLng: LatLng, title: String, note: String) {

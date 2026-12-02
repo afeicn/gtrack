@@ -69,7 +69,7 @@
         </FrameLayout>
     </LinearLayout>
 
-    <!-- 顶部极简条：品牌 + GPS + 设置 -->
+    <!-- 顶部极简条：品牌、地点搜索、GPS 与设置 -->
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
@@ -81,14 +81,21 @@
         android:paddingStart="14dp"
         android:paddingEnd="12dp">
 
+        <LinearLayout
+            android:id="@+id/headerBrand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
         <FrameLayout
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_circle_cream">
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_logo_tile">
 
             <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:layout_gravity="center"
                 android:src="@drawable/gtrack_logo"
                 android:contentDescription="Gtrack" />
@@ -97,7 +104,7 @@
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:orientation="vertical">
 
             <TextView
@@ -124,7 +131,27 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/etHeaderSearch"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_field"
+            android:hint="输入地点名称"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:paddingStart="14dp"
+            android:paddingEnd="12dp"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/muted"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
         <View
+            android:id="@+id/headerSpacer"
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
@@ -133,6 +160,7 @@
             android:id="@+id/gpsPill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_gps_pill"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -159,16 +187,45 @@
         </LinearLayout>
 
         <FrameLayout
-            android:id="@+id/btnSettings"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:layout_marginStart="2dp">
+            android:id="@+id/btnSearch"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:clickable="true"
+            android:contentDescription="搜索地点"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target">
 
             <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_circle_cream">
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_header_control"
+                android:elevation="4dp">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/ink_soft" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/btnSettings"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="12dp"
+            android:clickable="true"
+            android:contentDescription="设置"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target">
+
+            <FrameLayout
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_header_control"
+                android:elevation="4dp">
 
                 <ImageView
                     android:layout_width="21dp"

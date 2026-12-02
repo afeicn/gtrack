@@ -29,11 +29,13 @@ class PointSheetFragment : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_LAT = "lat"
         private const val ARG_LNG = "lng"
+        private const val ARG_TITLE = "title"
 
-        fun of(latLng: LatLng) = PointSheetFragment().apply {
+        fun of(latLng: LatLng, title: String? = null) = PointSheetFragment().apply {
             arguments = Bundle().apply {
                 putDouble(ARG_LAT, latLng.latitude)
                 putDouble(ARG_LNG, latLng.longitude)
+                title?.let { putString(ARG_TITLE, it) }
             }
         }
     }
@@ -49,6 +51,7 @@ class PointSheetFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         lat = arguments?.getDouble(ARG_LAT) ?: 0.0
         lng = arguments?.getDouble(ARG_LNG) ?: 0.0
+        b.etTitle.setText(arguments?.getString(ARG_TITLE).orEmpty())
         b.tvSheetCoord.text = "当前位置 · %.6f, %.6f".format(lat, lng)
 
         // 键盘弹出时把整张 sheet 内容顶起，保存按钮固定在键盘上沿
