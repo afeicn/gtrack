@@ -225,8 +225,14 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         clearMapLoadingFeedback()
         startMapLoadingFeedbackWatchdog()
         if (basemap == "osm") {
+            m.setMaxZoomPreference(22.0)
             m.setStyle(Style.Builder().fromUri(OSM_STYLE)) { onStyle(it) }
         } else {
+            // 天地图 img/cia 瓦片最高 z18；钳制最大缩放，避免 overzoom 拉伸发糊
+            m.setMaxZoomPreference(18.0)
+            if (m.cameraPosition.zoom > 18.0) {
+                m.moveCamera(CameraUpdateFactory.zoomTo(18.0))
+            }
             m.setStyle(Style.Builder().fromJson(EMPTY_STYLE)) { style ->
                 addTdtLayers(style)
                 onStyle(style)
