@@ -162,8 +162,11 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        binding.valBasemap.text =
-            if (prefs.getString("basemap", "osm") == "osm") "OSM 矢量" else "天地图影像"
+        binding.valBasemap.text = when (prefs.getString("basemap", "osm")) {
+            "tdt" -> "天地图影像"
+            "ter" -> "天地图地形"
+            else -> "OSM 矢量"
+        }
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
     }
 

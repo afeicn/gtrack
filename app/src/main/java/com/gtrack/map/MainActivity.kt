@@ -262,10 +262,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             m.setMaxZoomPreference(22.0)
             m.setStyle(Style.Builder().fromUri(OSM_STYLE)) { onStyle(it) }
         } else {
-            // 天地图 img/cia 瓦片最高 z18；钳制最大缩放，避免 overzoom 拉伸发糊
-            m.setMaxZoomPreference(18.0)
-            if (m.cameraPosition.zoom > 18.0) {
-                m.moveCamera(CameraUpdateFactory.zoomTo(18.0))
+            // 天地图地形瓦片在 z15 起返回同一占位图；z14 是最后有效级别。
+            val maxZoom = if (basemap == "ter") 14.0 else 18.0
+            m.setMaxZoomPreference(maxZoom)
+            if (m.cameraPosition.zoom > maxZoom) {
+                m.moveCamera(CameraUpdateFactory.zoomTo(maxZoom))
             }
             m.setStyle(Style.Builder().fromJson(EMPTY_STYLE)) { style ->
                 addTdtLayers(style)
@@ -279,18 +280,25 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     private fun addTdtLayers(style: Style) {
         val key = tdtKey()
         if (key.isEmpty()) return
-        listOf("img", "cia").forEach { layer ->
+        val baseLayer = if (basemap == "ter") "ter" else "img"
+        listOf(baseLayer, "cia").forEach { layer ->
+            val maxZoom = when (layer) {
+                "ter" -> 14f
+                else -> 18f
+            }
             style.addSource(RasterSource("tdt_$layer",
-                TileSet("1.0.0", tdtTileUrl(layer, key)).apply { minZoom = 1f; maxZoom = 18f }))
+                TileSet("1.0.0", tdtTileUrl(layer, key)).apply { minZoom = 1f; this.maxZoom = maxZoom }))
             style.addLayer(RasterLayer("tdt_${layer}_l", "tdt_$layer"))
             Log.d("GTRACK", "TDT raster layer installed: $layer")
         }
     }
 
-    private fun tdtTileUrl(layer: String, key: String, z: String = "{z}", y: String = "{y}", x: String = "{x}") =
-        "https://t0.tianditu.gov.cn/${layer}_w/wmts?SERVICE=WMTS&REQUEST=GetTile" +
+    private fun tdtTileUrl(layer: String, key: String, z: String = "{z}", y: String = "{y}", x: String = "{x}"): String {
+        val endpointLayer = if (layer == "ter") "ter_w" else "${layer}_w"
+        return "https://t0.tianditu.gov.cn/$endpointLayer/wmts?SERVICE=WMTS&REQUEST=GetTile" +
             "&VERSION=1.0.0&LAYER=$layer&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
             "&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&tk=$key"
+    }
 
     // ---------- 样式装载后：点/轨迹重绘 ----------
     private fun onStyle(style: Style) {
@@ -812,7 +820,10 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             showMapLoadingFeedback("天地图加载较慢 · 定位后可重试")
             return
         }
-        val zoom = (map?.cameraPosition?.zoom?.toInt() ?: 12).coerceIn(1, 18)
+        val checkedBasemap = basemap
+        val baseLayer = if (checkedBasemap == "ter") "ter" else "img"
+        val maxZoom = if (checkedBasemap == "ter") 14 else 18
+        val zoom = (map?.cameraPosition?.zoom?.toInt() ?: 12).coerceIn(1, maxZoom)
         val matrixSize = 1 shl zoom
         val x = (((target.longitude + 180.0) / 360.0) * matrixSize).toInt().coerceIn(0, matrixSize - 1)
         val latitude = Math.toRadians(target.latitude.coerceIn(-85.0511, 85.0511))
@@ -820,7 +831,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             2.0 * matrixSize).toInt().coerceIn(0, matrixSize - 1)
 
         Thread({
-            val statuses = listOf("img", "cia").map { layer ->
+            val statuses = listOf(baseLayer, "cia").map { layer ->
                 try {
                     val connection = URL(tdtTileUrl(layer, key, zoom.toString(), y.toString(), x.toString()))
                         .openConnection() as HttpURLConnection
@@ -841,7 +852,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
                 }
             }
             runOnUiThread {
-                if (basemap != "tdt" || isFinishing) return@runOnUiThread
+                if (basemap != checkedBasemap || isFinishing) return@runOnUiThread
                 if (statuses.all { it in 200..299 }) {
                     clearMapLoadingFeedback()
                 } else {
