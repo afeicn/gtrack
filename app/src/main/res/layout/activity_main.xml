@@ -64,10 +64,10 @@
             android:background="@drawable/bg_circle_cream">
 
             <ImageView
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_leaf"
+                android:src="@drawable/gtrack_logo"
                 android:contentDescription="Gtrack" />
         </FrameLayout>
 
