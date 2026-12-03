@@ -315,6 +315,11 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
             .showGtrackDialog()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (fromSettings) rebuild()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         ExportShare.onActivityResult(this, requestCode, resultCode, data)
@@ -327,8 +332,13 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
     }
 
     override fun onLocatePoint(point: Point) {
-        setResult(RESULT_OK, Intent().putExtra(EXTRA_POINT_ID, point.id))
-        finish()
+        if (fromSettings) {
+            startActivity(Intent(this, com.gtrack.map.MainActivity::class.java)
+                .putExtra(EXTRA_POINT_ID, point.id))
+        } else {
+            setResult(RESULT_OK, Intent().putExtra(EXTRA_POINT_ID, point.id))
+            finish()
+        }
     }
 
     override fun onDeletePoint(point: Point) {
@@ -447,11 +457,14 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
                         if (row.isTrack) R.drawable.dot_record else R.drawable.dot_green)
                     h.b.root.setOnClickListener {
                         if (fromSettings) {
-                            // 从设置进入：详情就地弹卡，返回回到列表
-                            if (row.isTrack) TrackDetailSheet.of(row.id)
-                                .show(supportFragmentManager, "track-detail")
-                            else PointDetailSheet.of(row.id)
-                                .show(supportFragmentManager, "point-detail")
+                            if (row.isTrack) {
+                                // 轨迹：在地图页全览展示，返回回到列表
+                                startActivity(Intent(this@DataActivity, com.gtrack.map.MainActivity::class.java)
+                                    .putExtra(EXTRA_TRACK_ID, row.id))
+                            } else {
+                                PointDetailSheet.of(row.id)
+                                    .show(supportFragmentManager, "point-detail")
+                            }
                         } else {
                             val intent = Intent()
                             if (row.isTrack) intent.putExtra(EXTRA_TRACK_ID, row.id)

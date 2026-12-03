@@ -226,6 +226,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         updateRecordingUi()
         startGpsMonitor()
         gpsQualityHandler.post(gpsQualityRefresh)
+
+        // 从「我的数据」列表进入：在新地图页展示轨迹/点位，返回回到列表
+        val viewTrackId = intent.getLongExtra(DataActivity.EXTRA_TRACK_ID, -1L)
+        val viewPointId = intent.getLongExtra(DataActivity.EXTRA_POINT_ID, -1L)
+        if (viewTrackId > 0 || viewPointId > 0) {
+            binding.root.post {
+                if (isFinishing || isDestroyed) return@post
+                if (viewTrackId > 0) showTrackDetail(viewTrackId)
+                else showPointDetail(viewPointId)
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -485,6 +496,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
 
         redrawPoints()
         redrawTrack()
+        applyViewingTrack()
         val activeTrack = session?.userId?.let(Db::activeTrack)
         val pendingCamera = pendingCameraAction
         this.pendingCameraAction = null
@@ -846,8 +858,27 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
 
     private fun showTrackDetail(id: Long) {
         if (Db.trackById(id) == null) return
+        viewingTrackId = id
+        applyViewingTrack()
         showTrackOverviewFor(id)
         TrackDetailSheet.of(id).show(supportFragmentManager, "track-detail")
+    }
+
+    /** 列表里查看的轨迹：地图画这条，而不是只画最新一条；单点轨迹用高亮圆点。 */
+    private var viewingTrackId: Long? = null
+
+    private fun applyViewingTrack() {
+        val id = viewingTrackId ?: return
+        val pts = Db.trackPoints(id)
+        if (pts.isEmpty()) return
+        trackSource?.setGeoJson(
+            Feature.fromGeometry(LineString.fromLngLats(pts.map { Point.fromLngLat(it.second, it.first) })),
+        )
+        if (pts.size == 1) {
+            searchHighlightSource?.setGeoJson(
+                Feature.fromGeometry(Point.fromLngLat(pts[0].second, pts[0].first)),
+            )
+        }
     }
 
     private fun flyToPoint(target: LatLng, zoom: Double) {
@@ -976,6 +1007,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 if (Db.deleteTrack(trackId)) {
                     (supportFragmentManager.findFragmentByTag("track-detail")
                         as? androidx.fragment.app.DialogFragment)?.dismiss()
+                    if (viewingTrackId == trackId) {
+                        viewingTrackId = null
+                        searchHighlightSource?.setGeoJson(
+                            org.maplibre.geojson.FeatureCollection.fromFeatures(emptyList()))
+                    }
                     redrawTrack()
                     refreshRecentRow()
                     binding.root.showGtrackMessage("已删除「$title」")
