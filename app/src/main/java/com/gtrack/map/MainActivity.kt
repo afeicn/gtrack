@@ -479,6 +479,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (basemap == "osm") addHillshadeLayer(style)
         setupLocationLayer(style)
         Log.d("GTRACK", "style loaded, basemap=$basemap")
+        labelImageIds.clear()
         try {
             style.addImage("gtrack_pin", drawableToBitmap(R.drawable.map_pin, 120))
             style.addImage("gtrack_start", drawableToBitmap(R.drawable.map_start, 96))
@@ -540,18 +541,60 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val sm = symbolManager ?: return
         val uid = session?.userId ?: return
         sm.deleteAll()
+        val style = map?.style
         Db.pointsOf(uid).forEach { p ->
-            val opts = SymbolOptions()
+            sm.create(SymbolOptions()
                 .withLatLng(LatLng(p.lat, p.lng))
                 .withIconImage("gtrack_pin")
                 .withIconSize(1.1f)
-                .withIconAnchor("bottom")
-                .withTextOffset(arrayOf(0f, 1.1f))
-                .withTextFont(arrayOf("Noto Sans Regular"))
-            if (!p.title.isNullOrEmpty()) opts.withTextField(p.title)
-            sm.create(opts)
+                .withIconAnchor("bottom"))
+            val title = p.title?.takeIf { it.isNotBlank() } ?: return@forEach
+            val imgId = style?.let { labelTextImage(it, title) } ?: return@forEach
+            sm.create(SymbolOptions()
+                .withLatLng(LatLng(p.lat, p.lng))
+                .withIconImage(imgId)
+                .withIconSize(1.0f)
+                .withIconAnchor("top")
+                .withIconOffset(arrayOf(0f, 2f)))
         }
     }
+
+    /** 标题渲染成图片（不依赖 glyph 服务器，中文必显示）。按标题缓存 image id。 */
+    private val labelImageIds = HashMap<String, String>()
+
+    private fun labelTextImage(style: Style, title: String): String {
+        labelImageIds[title]?.let { id -> if (style.getImage(id) != null) return id }
+        val density = resources.displayMetrics.density
+        val text = if (title.length > 14) title.take(14) + "…" else title
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 12.5f * density
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val pad = (3 * density).toInt()
+        val w = kotlin.math.ceil(paint.measureText(text)).toInt() + pad * 2
+        val h = (textSizePx(paint) ).toInt() + pad * 2
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val x = pad.toFloat()
+        val y = pad - paint.ascent()
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeJoin = android.graphics.Paint.Join.ROUND
+        paint.strokeWidth = 3.2f * density
+        paint.color = android.graphics.Color.parseColor("#FFFEFA")
+        c.drawText(text, x, y, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = android.graphics.Color.parseColor("#173524")
+        c.drawText(text, x, y, paint)
+        val id = "lbl_" + kotlin.math.abs(title.hashCode())
+        try {
+            if (style.getImage(id) == null) style.addImage(id, bmp)
+        } catch (_: Exception) { }
+        labelImageIds[title] = id
+        return id
+    }
+
+    private fun textSizePx(paint: android.graphics.Paint): Float =
+        paint.descent() - paint.ascent()
 
     private fun drawableToBitmap(res: Int, size: Int): android.graphics.Bitmap {
         val d = ContextCompat.getDrawable(this, res)!!
@@ -939,6 +982,42 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         vb.btnPdDelete.setOnClickListener { onDeletePoint(p) }
     }
 
+    private fun renameTrack(trackId: Long) {
+        val t = Db.trackById(trackId) ?: return
+        val def = t.title?.takeIf { it.isNotBlank() }
+            ?: "轨迹 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(t.startAt))}"
+        val edit = android.widget.EditText(this).apply {
+            setText(def)
+            setSelection(def.length)
+            setSingleLine()
+            setPadding((24 * resources.displayMetrics.density).toInt(),
+                (16 * resources.displayMetrics.density).toInt(),
+                (24 * resources.displayMetrics.density).toInt(),
+                (8 * resources.displayMetrics.density).toInt())
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            addView(edit, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT))
+            setPadding((20 * resources.displayMetrics.density).toInt(), 0,
+                (20 * resources.displayMetrics.density).toInt(), 0)
+        }
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("重命名轨迹")
+            .setView(box)
+            .setPositiveButton("保存") { _, _ ->
+                val title = edit.text.toString().trim()
+                if (title.isNotEmpty() && Db.updateTrackTitle(trackId, title)) {
+                    showTrackDetail(trackId)
+                    refreshRecentRow()
+                    binding.root.showGtrackMessage("已重命名为「$title」")
+                }
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
+    }
+
     private fun showViewerCard() {
         binding.viewerCard.removeAllViews()
         binding.viewerCard.visibility = android.view.View.VISIBLE
@@ -958,8 +1037,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         showTrackOverviewFor(id)
         showViewerCard()
         val vb = SheetTrackDetailBinding.inflate(layoutInflater, binding.viewerCard, true)
-        vb.tvTdTitle.text = t.title?.takeIf { it.isNotBlank() }
+        val trackTitle = t.title?.takeIf { it.isNotBlank() }
             ?: "轨迹 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(t.startAt))}"
+        vb.tvTdTitle.text = "$trackTitle  ✎"
+        vb.tvTdTitle.isClickable = true
+        vb.tvTdTitle.setOnClickListener { renameTrack(id) }
         val mins = (((t.endAt ?: System.currentTimeMillis()) - t.startAt) / 60_000L).coerceAtLeast(0)
         vb.tvTdMeta.text = buildString {
             append("里程 %.2f km · %d 点".format(Locale.US, t.distanceM / 1000.0, t.pointCount))

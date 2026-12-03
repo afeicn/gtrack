@@ -400,6 +400,64 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
         binding.dataList.showGtrackMessage("已更新「$title」")
     }
 
+    /** 轨迹缩略图：把轨迹形状画成小图（红线 + 绿起点 + 红终点）。 */
+    private val thumbCache = HashMap<Long, android.graphics.Bitmap?>()
+
+    private fun trackThumb(trackId: Long): android.graphics.Bitmap? {
+        thumbCache[trackId]?.let { return it }
+        val pts = Db.trackPoints(trackId)
+        if (pts.isEmpty()) {
+            thumbCache[trackId] = null
+            return null
+        }
+        val step = maxOf(1, pts.size / 60)
+        val sel = pts.filterIndexed { i, _ -> i % step == 0 || i == pts.size - 1 }
+        var minLat = 90.0; var maxLat = -90.0; var minLng = 180.0; var maxLng = -180.0
+        sel.forEach {
+            minLat = minOf(minLat, it.first); maxLat = maxOf(maxLat, it.first)
+            minLng = minOf(minLng, it.second); maxLng = maxOf(maxLng, it.second)
+        }
+        val w = 132; val h = 108; val pad = 12
+        val spanLat = maxOf(maxLat - minLat, 1e-6)
+        val spanLng = maxOf(maxLng - minLng, 1e-6)
+        val scale = minOf((w - 2 * pad) / spanLng, (h - 2 * pad) / spanLat)
+        val offX = pad + ((w - 2 * pad) - spanLng * scale) / 2
+        val offY = pad + ((h - 2 * pad) - spanLat * scale) / 2
+        fun px(lng: Double) = (offX + (lng - minLng) * scale).toFloat()
+        fun py(lat: Double) = (h - pad - ((lat - minLat) * scale + offY - pad)).toFloat()
+
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        if (sel.size > 1) {
+            val path = android.graphics.Path()
+            sel.forEachIndexed { i, p ->
+                if (i == 0) path.moveTo(px(p.second), py(p.first))
+                else path.lineTo(px(p.second), py(p.first))
+            }
+            val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 4f
+                strokeCap = android.graphics.Paint.Cap.ROUND
+                strokeJoin = android.graphics.Paint.Join.ROUND
+                color = android.graphics.Color.parseColor("#C64037")
+            }
+            c.drawPath(path, line)
+        }
+        val start = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor("#2E6B32")
+        }
+        c.drawCircle(px(sel.first().second), py(sel.first().first), 7f, start)
+        if (sel.size > 1) {
+            val end = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.parseColor("#C64037")
+            }
+            c.drawRect(px(sel.last().second) - 6f, py(sel.last().first) - 6f,
+                px(sel.last().second) + 6f, py(sel.last().first) + 6f, end)
+        }
+        thumbCache[trackId] = bmp
+        return bmp
+    }
+
     private inner class RowAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemViewType(position: Int) =
             if (rows[position] is GroupRow) 0 else 1
@@ -454,8 +512,15 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
                     val h = holder as ItemHolder
                     h.b.tvItemTitle.text = row.title
                     h.b.tvItemSub.text = row.sub
-                    h.b.itemDot.setBackgroundResource(
-                        if (row.isTrack) R.drawable.dot_record else R.drawable.dot_green)
+                    if (row.isTrack) {
+                        h.b.itemDot.visibility = android.view.View.GONE
+                        h.b.itemThumb.visibility = android.view.View.VISIBLE
+                        h.b.itemThumb.setImageBitmap(trackThumb(row.id))
+                    } else {
+                        h.b.itemDot.visibility = android.view.View.VISIBLE
+                        h.b.itemThumb.visibility = android.view.View.GONE
+                        h.b.itemDot.setBackgroundResource(R.drawable.dot_green)
+                    }
                     h.b.root.setOnClickListener {
                         // 点位/轨迹统一：点击进地图查看（底部卡片），系统返回回列表
                         startActivity(Intent(this@DataActivity, com.gtrack.map.MainActivity::class.java)

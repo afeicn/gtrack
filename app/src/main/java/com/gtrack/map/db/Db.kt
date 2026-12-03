@@ -118,6 +118,10 @@ object Db {
             .let { w.update("points", it, "id=?", arrayOf(id.toString())) }
     }
 
+    fun updateTrackTitle(id: Long, title: String): Boolean =
+        ContentValues().apply { put("title", title) }
+            .let { w.update("tracks", it, "id=?", arrayOf(id.toString())) } > 0
+
     fun deletePoint(id: Long) {
         w.delete("points", "id=?", arrayOf(id.toString()))
     }
