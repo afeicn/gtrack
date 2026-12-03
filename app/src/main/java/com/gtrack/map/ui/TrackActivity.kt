@@ -26,6 +26,8 @@ import com.gtrack.map.auth.Session
 import com.gtrack.map.databinding.ActivityTrackBinding
 import com.gtrack.map.db.Db
 import com.gtrack.map.track.TrackService
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -56,6 +58,7 @@ class TrackActivity : AppCompatActivity() {
     private var locationListener: LocationListener? = null
     private var lastLocation: Location? = null
     private var closedSummary = false
+    private var stopConfirming = false
     private var trackedStartAt = 0L
     private var stoppedTrackId: Long? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -89,6 +92,15 @@ class TrackActivity : AppCompatActivity() {
             (binding.trackHeader.layoutParams as FrameLayout.LayoutParams).topMargin =
                 (8 * density).toInt() + status.top
             binding.trackHeader.requestLayout()
+            (binding.trackRecordBar.layoutParams as FrameLayout.LayoutParams).topMargin =
+                (64 * density).toInt() + status.top
+            binding.trackRecordBar.requestLayout()
+            (binding.btnLocateFloat.layoutParams as FrameLayout.LayoutParams).bottomMargin =
+                (120 * density).toInt() + nav.bottom
+            binding.btnLocateFloat.requestLayout()
+            (binding.btnStopFloat.layoutParams as FrameLayout.LayoutParams).bottomMargin =
+                (40 * density).toInt() + nav.bottom
+            binding.btnStopFloat.requestLayout()
             (binding.trackDock.layoutParams as FrameLayout.LayoutParams).bottomMargin =
                 resources.getDimension(R.dimen.dock_bottom_margin).toInt() + nav.bottom
             binding.trackDock.requestLayout()
@@ -96,7 +108,14 @@ class TrackActivity : AppCompatActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = returnToMain()
+            override fun handleOnBackPressed() {
+                if (stopConfirming) {
+                    stopConfirming = false
+                    showCurrentMode()
+                } else {
+                    returnToMain()
+                }
+            }
         })
         binding.btnTrackBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.btnTrackDone.setOnClickListener {
@@ -107,6 +126,22 @@ class TrackActivity : AppCompatActivity() {
         }
         binding.slideTrackAction.setOnSlideConfirmedListener {
             if (TrackService.recordingTrackId == null) startRecording() else stopRecording()
+        }
+        binding.btnStopFloat.setOnClickListener {
+            stopConfirming = true
+            showCurrentMode()
+        }
+        binding.tvStopCancel.setOnClickListener {
+            stopConfirming = false
+            showCurrentMode()
+        }
+        binding.btnLocateFloat.setOnClickListener {
+            val target = lastLocation?.let { LatLng(it.latitude, it.longitude) }
+            if (target != null) {
+                map?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, 16.0), 400)
+            } else {
+                binding.root.showGtrackMessage("尚未取得位置")
+            }
         }
         binding.trackRecentRow.setOnClickListener {
             startActivity(Intent(this, DataActivity::class.java))
@@ -129,6 +164,7 @@ class TrackActivity : AppCompatActivity() {
                     ),
                 )
                 trackSource = source
+                setupLocationLayer(style)
                 redrawPageTrack()
                 centerOnCurrentTrack()
             }
@@ -183,30 +219,69 @@ class TrackActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun setupLocationLayer(style: Style) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED) return
+        val m = map ?: return
+        m.locationComponent.apply {
+            activateLocationComponent(
+                LocationComponentActivationOptions.builder(this@TrackActivity, style)
+                    .useDefaultLocationEngine(true)
+                    .locationComponentOptions(
+                        LocationComponentOptions.builder(this@TrackActivity)
+                            .foregroundDrawable(R.drawable.puck)
+                            .elevation(2f)
+                            .accuracyColor(0x336DB342.toInt())
+                            .accuracyAlpha(0.4f)
+                            .bearingDrawable(R.drawable.ic_bearing)
+                            .build(),
+                    )
+                    .build(),
+            )
+            isLocationComponentEnabled = true
+        }
+    }
+
     private fun showCurrentMode() {
         if (closedSummary) return
         val trackId = TrackService.recordingTrackId
         if (trackId == null) {
+            stopConfirming = false
             trackedStartAt = 0L
+            binding.trackInfoCard.visibility = View.VISIBLE
+            binding.trackRecordBar.visibility = View.GONE
+            binding.btnLocateFloat.visibility = View.GONE
+            binding.trackDock.visibility = View.VISIBLE
+            binding.trackGpsMini.visibility = View.VISIBLE
             binding.slideTrackAction.visibility = View.VISIBLE
             binding.slideTrackAction.isEnabled = true
             binding.slideTrackAction.setAction(SlideConfirmView.Action.START)
+            binding.btnStopFloat.visibility = View.GONE
+            binding.tvStopCancel.visibility = View.GONE
             binding.btnTrackDone.visibility = View.GONE
             binding.trackInfoTitle.text = "准备开始记录"
             binding.trackInfoMessage.text = "滑动下方控件后开始采集位置，里程和时长会保存在本机。"
             binding.trackDistance.text = "0.00 km"
             binding.trackDuration.text = "00:00:00"
+            renderRecentPoint()
             return
         }
 
         stoppedTrackId = null
         trackedStartAt = Db.activeTrack(session!!.userId)?.startAt ?: TrackService.recordingStartedAt
-        binding.slideTrackAction.visibility = View.VISIBLE
+        // 录制中：隐藏卡片与底栏，只留顶部半透条 + 悬浮停止/定位；确认停止时才弹出滑动面板
+        binding.trackInfoCard.visibility = View.GONE
+        binding.trackRecordBar.visibility = View.VISIBLE
+        binding.btnLocateFloat.visibility = if (stopConfirming) View.GONE else View.VISIBLE
+        binding.btnStopFloat.visibility = if (stopConfirming) View.GONE else View.VISIBLE
+        binding.btnTrackDone.visibility = View.GONE
+        binding.trackDock.visibility = if (stopConfirming) View.VISIBLE else View.GONE
+        binding.trackGpsMini.visibility = View.GONE
+        binding.trackRecentRow.visibility = View.GONE
+        binding.tvStopCancel.visibility = if (stopConfirming) View.VISIBLE else View.GONE
+        binding.slideTrackAction.visibility = if (stopConfirming) View.VISIBLE else View.GONE
         binding.slideTrackAction.isEnabled = true
         binding.slideTrackAction.setAction(SlideConfirmView.Action.STOP)
-        binding.btnTrackDone.visibility = View.GONE
-        binding.trackInfoTitle.text = "正在记录本次轨迹"
-        binding.trackInfoMessage.text = "当前位置和里程将持续记录；滑动下方控件确认停止。"
         updateStats()
     }
 
@@ -280,10 +355,19 @@ class TrackActivity : AppCompatActivity() {
     private fun showClosedSummary(trackId: Long, startedAt: Long) {
         if (closedSummary) return
         closedSummary = true
+        stopConfirming = false
         stoppedTrackId = trackId
         trackedStartAt = startedAt
+        binding.trackRecordBar.visibility = View.GONE
+        binding.btnLocateFloat.visibility = View.GONE
+        binding.btnStopFloat.visibility = View.GONE
+        binding.tvStopCancel.visibility = View.GONE
+        binding.trackInfoCard.visibility = View.VISIBLE
+        binding.trackDock.visibility = View.VISIBLE
+        binding.trackGpsMini.visibility = View.VISIBLE
         binding.slideTrackAction.visibility = View.GONE
         binding.btnTrackDone.visibility = View.VISIBLE
+        renderRecentPoint()
         binding.trackInfoTitle.text = "轨迹已保存"
         binding.trackInfoMessage.text = if (Db.isTrackClosed(trackId)) {
             "本次轨迹已闭合并保存在本机。"
@@ -304,6 +388,8 @@ class TrackActivity : AppCompatActivity() {
         }
         binding.trackDistance.text = "%.2f km".format(TrackService.currentDistanceM / 1000.0)
         binding.trackDuration.text = formatDuration(System.currentTimeMillis() - trackedStartAt)
+        binding.recordBarDist.text = "%.2f km".format(TrackService.currentDistanceM / 1000.0)
+        binding.recordBarTime.text = formatDuration(System.currentTimeMillis() - trackedStartAt)
     }
 
     private fun formatDuration(millis: Long): String {
@@ -445,5 +531,6 @@ class TrackActivity : AppCompatActivity() {
         binding.trackGpsMiniAcc.text = accuracy?.let { "±%.0f m".format(it) } ?: "±— m"
         binding.trackGpsMiniAcc.setTextColor(ContextCompat.getColor(this, miniTextColor))
         binding.trackGpsMini.setBackgroundResource(miniBackground)
+        binding.recordBarAcc.text = accuracy?.let { "±%.0f m".format(it) } ?: "±— m"
     }
 }

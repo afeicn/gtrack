@@ -593,7 +593,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
                 android:clickable="true"
-                android:contentDescription="开始轨迹"
+                android:contentDescription="记录轨迹"
                 android:focusable="true"
                 android:foreground="@drawable/ripple_touch_target">
 
@@ -610,7 +610,7 @@
                     android:importantForAccessibility="no"
                     android:paddingStart="12dp"
                     android:paddingEnd="8dp"
-                    android:text="开始轨迹"
+                    android:text="记录轨迹"
                     android:textColor="@color/ink_soft"
                     android:textSize="14sp"
                     android:textStyle="bold" />
