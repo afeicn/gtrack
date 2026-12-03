@@ -40,6 +40,7 @@ class DataActivity : AppCompatActivity() {
         const val EXTRA_POINT_ID = "point_id"
         const val EXTRA_TRACK_ID = "track_id"
         const val EXTRA_FIT_IDS = "fit_ids"
+        const val EXTRA_TAB = "tab"
     }
 
     private sealed interface Row
@@ -108,7 +109,7 @@ class DataActivity : AppCompatActivity() {
         binding.dataList.adapter = RowAdapter()
 
         selectRange(0)
-        selectTab("points")
+        selectTab(if (intent.getStringExtra(EXTRA_TAB) == "tracks") "tracks" else "points")
     }
 
     private fun selectTab(next: String) {

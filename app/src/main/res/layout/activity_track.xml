@@ -268,7 +268,7 @@
                     android:layout_gravity="center"
                     android:background="@drawable/bg_action_primary"
                     android:gravity="center"
-                    android:text="返回主界面"
+                    android:text="查看轨迹列表"
                     android:textColor="@color/cream"
                     android:textSize="14sp"
                     android:textStyle="bold" />

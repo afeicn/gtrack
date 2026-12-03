@@ -99,9 +99,17 @@ class TrackActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = returnToMain()
         })
         binding.btnTrackBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        binding.btnTrackDone.setOnClickListener { finish() }
+        binding.btnTrackDone.setOnClickListener {
+            // 轨迹结束态：直达「我的数据 · 轨迹」列表
+            startActivity(Intent(this, DataActivity::class.java)
+                .putExtra(DataActivity.EXTRA_TAB, "tracks"))
+            finish()
+        }
         binding.slideTrackAction.setOnSlideConfirmedListener {
             if (TrackService.recordingTrackId == null) startRecording() else stopRecording()
+        }
+        binding.trackRecentRow.setOnClickListener {
+            startActivity(Intent(this, DataActivity::class.java))
         }
 
         mapView = binding.trackMapView
