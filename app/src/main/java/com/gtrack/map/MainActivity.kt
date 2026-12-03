@@ -783,8 +783,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             }
             return
         }
-        if (requestCode != REQ_SETTINGS || resultCode != RESULT_OK ||
-            data?.getBooleanExtra(SettingsActivity.EXTRA_EXPORT_MAP, false) != true) return
+        if (requestCode != REQ_SETTINGS || resultCode != RESULT_OK || data == null) return
+        if (data.hasExtra(DataActivity.EXTRA_POINT_ID)) {
+            showPointDetail(data.getLongExtra(DataActivity.EXTRA_POINT_ID, -1L))
+            return
+        }
+        if (data.getBooleanExtra(SettingsActivity.EXTRA_EXPORT_MAP, false)) {
         val currentMap = map
         val currentMapView = mapView
         if (currentMap == null || currentMapView == null) {
@@ -801,6 +805,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 }
             }
         }, 700L)
+        }
     }
 
     // ---------- 打点 ----------

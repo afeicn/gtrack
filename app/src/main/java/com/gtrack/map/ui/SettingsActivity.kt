@@ -24,6 +24,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val PREFS = "gtrack_settings"
+        private const val REQ_DATA = 200
         const val EXTRA_EXPORT_MAP = "com.gtrack.map.export.CURRENT_MAP_PNG"
     }
 
@@ -74,6 +75,16 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.rowExportPoints.setOnClickListener { chooseExportFormat(isPoints = true) }
         binding.rowExportTracks.setOnClickListener { chooseExportFormat(isPoints = false) }
+        binding.rowDataPoints.setOnClickListener {
+            startActivityForResult(Intent(this, DataActivity::class.java)
+                .putExtra(DataActivity.EXTRA_TAB, "points")
+                .putExtra(DataActivity.EXTRA_FROM_SETTINGS, true), REQ_DATA)
+        }
+        binding.rowDataTracks.setOnClickListener {
+            startActivityForResult(Intent(this, DataActivity::class.java)
+                .putExtra(DataActivity.EXTRA_TAB, "tracks")
+                .putExtra(DataActivity.EXTRA_FROM_SETTINGS, true), REQ_DATA)
+        }
         binding.rowExportMap.setOnClickListener {
             MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
                 .setGtrackSurface()
@@ -150,6 +161,14 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
+        val uid = Auth.currentUser(this)?.userId
+        if (uid == null) {
+            binding.valDataPoints.text = ""
+            binding.valDataTracks.text = ""
+        } else {
+            binding.valDataPoints.text = "${Db.pointCount(uid)} 个"
+            binding.valDataTracks.text = "${Db.trackCount(uid)} 条"
+        }
     }
 
     @Deprecated("Permissions are requested for legacy public Pictures storage")
@@ -161,6 +180,12 @@ class SettingsActivity : AppCompatActivity() {
     @Deprecated("SAF returns the destination URI through this callback")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        ExportShare.onActivityResult(this, requestCode, resultCode, data)
+        if (ExportShare.onActivityResult(this, requestCode, resultCode, data)) return
+        if (requestCode == REQ_DATA && resultCode == RESULT_OK &&
+            data?.hasExtra(DataActivity.EXTRA_POINT_ID) == true) {
+            // 「在地图定位」：把点位回传给主界面
+            setResult(RESULT_OK, data)
+            finish()
+        }
     }
 }

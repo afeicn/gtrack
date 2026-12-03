@@ -27,20 +27,24 @@ import com.gtrack.map.export.GpxExporter
 import com.gtrack.map.export.KmlExporter
 import com.gtrack.map.model.Point
 import com.gtrack.map.search.TiandituGeocoder
+import com.gtrack.map.track.TrackService
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.maplibre.android.geometry.LatLng
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /** 我的数据：点位/轨迹按天分组浏览、导出；点条目回地图查看详情。 */
-class DataActivity : AppCompatActivity() {
+class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
+    TrackDetailSheet.Listener, PointSheetFragment.OnSave {
 
     companion object {
         const val EXTRA_POINT_ID = "point_id"
         const val EXTRA_TRACK_ID = "track_id"
         const val EXTRA_FIT_IDS = "fit_ids"
         const val EXTRA_TAB = "tab"
+        const val EXTRA_FROM_SETTINGS = "from_settings"
     }
 
     private sealed interface Row
@@ -60,6 +64,7 @@ class DataActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDataBinding
     private var session: Session? = null
+    private var fromSettings = false
     private var tab = "points"
     private var rangeDays = 0
     private var query = ""
@@ -76,6 +81,7 @@ class DataActivity : AppCompatActivity() {
         val s = Auth.currentUser(this)
         if (s == null) { finish(); return }
         session = s
+        fromSettings = intent.getBooleanExtra(EXTRA_FROM_SETTINGS, false)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityDataBinding.inflate(layoutInflater)
@@ -314,6 +320,76 @@ class DataActivity : AppCompatActivity() {
         ExportShare.onActivityResult(this, requestCode, resultCode, data)
     }
 
+    // ---------- 从设置进入时的详情卡动作 ----------
+    override fun onEditPoint(point: Point) {
+        PointSheetFragment.ofEdit(point.id, LatLng(point.lat, point.lng), point.title, point.note)
+            .show(supportFragmentManager, "point-edit")
+    }
+
+    override fun onLocatePoint(point: Point) {
+        setResult(RESULT_OK, Intent().putExtra(EXTRA_POINT_ID, point.id))
+        finish()
+    }
+
+    override fun onDeletePoint(point: Point) {
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("删除点位")
+            .setMessage("确定删除「${point.title}」吗？删除后不可恢复。")
+            .setPositiveButton("删除") { _, _ ->
+                Db.deletePoint(point.id)
+                (supportFragmentManager.findFragmentByTag("point-detail")
+                    as? androidx.fragment.app.DialogFragment)?.dismiss()
+                rebuild()
+                binding.dataList.showGtrackMessage("已删除「${point.title}」")
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
+    }
+
+    override fun onExportTrack(trackId: Long) {
+        exportTracks(listOf(trackId))
+    }
+
+    override fun onDeleteTrack(trackId: Long) {
+        if (TrackService.recordingTrackId == trackId) {
+            binding.dataList.showGtrackMessage("该轨迹正在录制，请先停止后再删除")
+            return
+        }
+        val track = Db.trackById(trackId) ?: return
+        val title = track.title?.takeIf { it.isNotBlank() }
+            ?: "轨迹 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(track.startAt))}"
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("删除轨迹")
+            .setMessage("确定删除「$title」及其 ${track.pointCount} 个轨迹点吗？删除后不可恢复。")
+            .setPositiveButton("删除") { _, _ ->
+                if (Db.deleteTrack(trackId)) {
+                    (supportFragmentManager.findFragmentByTag("track-detail")
+                        as? androidx.fragment.app.DialogFragment)?.dismiss()
+                    rebuild()
+                    binding.dataList.showGtrackMessage("已删除「$title」")
+                } else {
+                    binding.dataList.showGtrackMessage("该轨迹正在录制，请先停止后再删除")
+                }
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
+    }
+
+    override fun onSavePoint(latLng: LatLng, title: String, note: String) {
+        val uid = session?.userId ?: return
+        Db.insertPoint(uid, title, note, latLng.latitude, latLng.longitude)
+        rebuild()
+        binding.dataList.showGtrackMessage("已保存「$title」")
+    }
+
+    override fun onUpdatePoint(pointId: Long, title: String, note: String) {
+        Db.updatePoint(pointId, title, note)
+        rebuild()
+        binding.dataList.showGtrackMessage("已更新「$title」")
+    }
+
     private inner class RowAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemViewType(position: Int) =
             if (rows[position] is GroupRow) 0 else 1
@@ -370,11 +446,19 @@ class DataActivity : AppCompatActivity() {
                     h.b.itemDot.setBackgroundResource(
                         if (row.isTrack) R.drawable.dot_record else R.drawable.dot_green)
                     h.b.root.setOnClickListener {
-                        val intent = Intent()
-                        if (row.isTrack) intent.putExtra(EXTRA_TRACK_ID, row.id)
-                        else intent.putExtra(EXTRA_POINT_ID, row.id)
-                        setResult(RESULT_OK, intent)
-                        finish()
+                        if (fromSettings) {
+                            // 从设置进入：详情就地弹卡，返回回到列表
+                            if (row.isTrack) TrackDetailSheet.of(row.id)
+                                .show(supportFragmentManager, "track-detail")
+                            else PointDetailSheet.of(row.id)
+                                .show(supportFragmentManager, "point-detail")
+                        } else {
+                            val intent = Intent()
+                            if (row.isTrack) intent.putExtra(EXTRA_TRACK_ID, row.id)
+                            else intent.putExtra(EXTRA_POINT_ID, row.id)
+                            setResult(RESULT_OK, intent)
+                            finish()
+                        }
                     }
                 }
             }
