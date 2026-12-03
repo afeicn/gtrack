@@ -317,7 +317,7 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
 
     override fun onResume() {
         super.onResume()
-        if (fromSettings) rebuild()
+        rebuild()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -436,8 +436,9 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
                     h.b.btnGroupOverview.setOnClickListener {
                         val ids = groupPoints[row.groupId]?.map { it.id }?.toLongArray()
                             ?: return@setOnClickListener
-                        setResult(RESULT_OK, Intent().putExtra(EXTRA_FIT_IDS, ids))
-                        finish()
+                        // 全览也保留列表：返回时回到列表
+                        startActivity(Intent(this@DataActivity, com.gtrack.map.MainActivity::class.java)
+                            .putExtra(EXTRA_FIT_IDS, ids))
                     }
                     h.b.btnGroupExport.setOnClickListener {
                         if (tab == "points") exportPoints(groupPoints[row.groupId].orEmpty())
@@ -456,22 +457,9 @@ class DataActivity : AppCompatActivity(), PointDetailSheet.Listener,
                     h.b.itemDot.setBackgroundResource(
                         if (row.isTrack) R.drawable.dot_record else R.drawable.dot_green)
                     h.b.root.setOnClickListener {
-                        if (fromSettings) {
-                            if (row.isTrack) {
-                                // 轨迹：在地图页全览展示，返回回到列表
-                                startActivity(Intent(this@DataActivity, com.gtrack.map.MainActivity::class.java)
-                                    .putExtra(EXTRA_TRACK_ID, row.id))
-                            } else {
-                                PointDetailSheet.of(row.id)
-                                    .show(supportFragmentManager, "point-detail")
-                            }
-                        } else {
-                            val intent = Intent()
-                            if (row.isTrack) intent.putExtra(EXTRA_TRACK_ID, row.id)
-                            else intent.putExtra(EXTRA_POINT_ID, row.id)
-                            setResult(RESULT_OK, intent)
-                            finish()
-                        }
+                        // 点位/轨迹统一：点击进地图查看（底部卡片），系统返回回列表
+                        startActivity(Intent(this@DataActivity, com.gtrack.map.MainActivity::class.java)
+                            .putExtra(if (row.isTrack) EXTRA_TRACK_ID else EXTRA_POINT_ID, row.id))
                     }
                 }
             }

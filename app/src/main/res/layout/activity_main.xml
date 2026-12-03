@@ -673,5 +673,14 @@
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
+    <FrameLayout
+        android:id="@+id/viewerCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_auth_sheet"
+        android:elevation="12dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </FrameLayout>

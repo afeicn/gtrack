@@ -68,7 +68,6 @@ class TrackDetailSheet : BottomSheetDialogFragment() {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
         }
-
         b.btnTdClose.setOnClickListener { dismiss() }
         b.btnTdExport.setOnClickListener { (activity as? Listener)?.onExportTrack(trackId) }
         b.btnTdDelete.setOnClickListener { (activity as? Listener)?.onDeleteTrack(trackId) }

@@ -64,7 +64,6 @@ class PointDetailSheet : BottomSheetDialogFragment() {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
         }
-
         b.btnPdClose.setOnClickListener { dismiss() }
         b.btnPdEdit.setOnClickListener {
             (activity as? Listener)?.onEditPoint(p)

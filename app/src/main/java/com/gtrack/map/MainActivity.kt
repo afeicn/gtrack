@@ -29,6 +29,8 @@ import com.gtrack.map.auth.Auth
 import com.gtrack.map.auth.Session
 import com.gtrack.map.databinding.ActivityMainBinding
 import com.gtrack.map.databinding.SheetLayersBinding
+import com.gtrack.map.databinding.SheetPointDetailBinding
+import com.gtrack.map.databinding.SheetTrackDetailBinding
 import com.gtrack.map.db.Db
 import com.gtrack.map.export.ExportShare
 import com.gtrack.map.export.MapSnapshotExporter
@@ -60,6 +62,7 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.plugins.annotation.SymbolManager
 import org.maplibre.android.plugins.annotation.SymbolOptions
 import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.HillshadeLayer
 import org.maplibre.android.style.layers.PropertyFactory
@@ -80,7 +83,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
-    PointDetailSheet.Listener, TrackDetailSheet.Listener {
+    PointDetailSheet.Listener, TrackDetailSheet.Listener, com.gtrack.map.ui.ViewerBackHost {
 
     private data class GpsQualityUi(
         val label: String,
@@ -95,6 +98,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     private var layerSheetDialog: BottomSheetDialog? = null
     private var layerSheetBinding: SheetLayersBinding? = null
     private var symbolManager: SymbolManager? = null
+    private var trackEndsManager: SymbolManager? = null
     private var trackSource: GeoJsonSource? = null
     private var searchHighlightSource: GeoJsonSource? = null
     private var currentSearchResult: PlaceSearchResult? = null
@@ -118,7 +122,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
 
     companion object {
         const val OSM_STYLE = "asset://styles/dark_forest.json"
-        const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[]}"""
+        const val EMPTY_STYLE = """{"version":8,"glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf","sources":{},"layers":[]}"""
         const val REQ_LOC = 100
         private const val REQ_SETTINGS = 101
         private const val REQ_DATA = 102
@@ -167,6 +171,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             (binding.dock.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)
                 .bottomMargin = (resources.getDimension(R.dimen.dock_bottom_margin)).toInt() + nav.bottom
             binding.dock.requestLayout()
+            val pad = (20 * density).toInt()
+            binding.viewerCard.setPadding(pad, pad, pad, pad + nav.bottom)
             insets
         }
 
@@ -227,17 +233,27 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         startGpsMonitor()
         gpsQualityHandler.post(gpsQualityRefresh)
 
-        // 从「我的数据」列表进入：在新地图页展示轨迹/点位，返回回到列表
+        // 从「我的数据」列表进入：在新地图页展示轨迹/点位/分组全览，系统返回直接回列表
         val viewTrackId = intent.getLongExtra(DataActivity.EXTRA_TRACK_ID, -1L)
         val viewPointId = intent.getLongExtra(DataActivity.EXTRA_POINT_ID, -1L)
-        if (viewTrackId > 0 || viewPointId > 0) {
+        val viewFitIds = intent.getLongArrayExtra(DataActivity.EXTRA_FIT_IDS)
+        if (viewTrackId > 0 || viewPointId > 0 || viewFitIds != null) {
+            viewerMode = true
             binding.root.post {
                 if (isFinishing || isDestroyed) return@post
-                if (viewTrackId > 0) showTrackDetail(viewTrackId)
-                else showPointDetail(viewPointId)
+                when {
+                    viewTrackId > 0 -> showTrackDetail(viewTrackId)
+                    viewPointId > 0 -> showPointDetail(viewPointId)
+                    else -> fitPoints(viewFitIds ?: LongArray(0))
+                }
             }
         }
     }
+
+    /** 列表→地图查看模式：返回键一步回列表。 */
+    private var viewerMode = false
+
+    override val viewerWantsBack: Boolean get() = viewerMode
 
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
@@ -463,8 +479,18 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (basemap == "osm") addHillshadeLayer(style)
         setupLocationLayer(style)
         Log.d("GTRACK", "style loaded, basemap=$basemap")
+        try {
+            style.addImage("gtrack_pin", drawableToBitmap(R.drawable.map_pin, 120))
+            style.addImage("gtrack_start", drawableToBitmap(R.drawable.map_start, 96))
+            style.addImage("gtrack_end", drawableToBitmap(R.drawable.map_end, 96))
+        } catch (e: Exception) {
+            android.util.Log.e("GtrackIcons", "addImage failed", e)
+        }
         symbolManager = SymbolManager(mapView!!, m, style, null, null).apply {
             iconAllowOverlap = true; textAllowOverlap = true
+        }
+        trackEndsManager = SymbolManager(mapView!!, m, style, null, null).apply {
+            iconAllowOverlap = true
         }
         m.addOnMapLongClickListener { latLng -> openPointSheet(latLng); true }
 
@@ -503,7 +529,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (activeTrack != null && Db.trackPoints(activeTrack.id).size > 1) {
             showTrackOverview()
         } else if (pendingCamera != null) {
-            pendingCamera()
+            // setStyle 回调内立即 animateCamera 会被样式装载吞掉，延一拍
+            binding.root.postDelayed({ if (!isFinishing) pendingCamera() }, 350)
         } else {
             centerOnDeviceLocation()
         }
@@ -514,11 +541,25 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val uid = session?.userId ?: return
         sm.deleteAll()
         Db.pointsOf(uid).forEach { p ->
-            sm.create(SymbolOptions()
+            val opts = SymbolOptions()
                 .withLatLng(LatLng(p.lat, p.lng))
-                .withTextField(p.title)
-                .withTextOffset(arrayOf(0f, -1.5f)))
+                .withIconImage("gtrack_pin")
+                .withIconSize(1.1f)
+                .withIconAnchor("bottom")
+                .withTextOffset(arrayOf(0f, 1.1f))
+                .withTextFont(arrayOf("Noto Sans Regular"))
+            if (!p.title.isNullOrEmpty()) opts.withTextField(p.title)
+            sm.create(opts)
         }
+    }
+
+    private fun drawableToBitmap(res: Int, size: Int): android.graphics.Bitmap {
+        val d = ContextCompat.getDrawable(this, res)!!
+        val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c0 = android.graphics.Canvas(out)
+        d.setBounds(0, 0, size, size)
+        d.draw(c0)
+        return out
     }
 
     private fun redrawTrack() {
@@ -526,10 +567,36 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
         if (track == null) {
             trackSource?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(emptyList())))
+            redrawTrackEnds()
             return
         }
-        val pts = Db.trackPoints(track.id).map { Point.fromLngLat(it.second, it.first) }
+        val pairs = Db.trackPoints(track.id)
+        val pts = pairs.map { Point.fromLngLat(it.second, it.first) }
         trackSource?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(pts)))
+        redrawTrackEnds(pairs)
+    }
+
+    /** 轨迹起点（绿圆）/终点（红方块）图标。不传 pts 时取当前展示的那条。 */
+    private fun redrawTrackEnds(pts: List<Pair<Double, Double>>? = null) {
+        val sm = trackEndsManager ?: return
+        sm.deleteAll()
+        val points = pts ?: run {
+            val uid = session?.userId ?: return
+            val viewing = viewingTrackId
+            val trackId = viewing ?: (Db.activeTrack(uid) ?: Db.latestTrack(uid))?.id
+            trackId?.let { Db.trackPoints(it) }
+        } ?: return
+        if (points.isEmpty()) return
+        sm.create(SymbolOptions()
+            .withLatLng(LatLng(points.first().first, points.first().second))
+            .withIconImage("gtrack_start")
+            .withIconSize(1.0f))
+        if (points.size > 1) {
+            sm.create(SymbolOptions()
+                .withLatLng(LatLng(points.last().first, points.last().second))
+                .withIconImage("gtrack_end")
+                .withIconSize(1.0f))
+        }
     }
 
     private fun showTrackOverview() {
@@ -590,6 +657,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     override fun onBackPressed() {
+        android.util.Log.d("GtrackBack", "onBackPressed viewer=$viewerMode")
+        if (viewerMode) {
+            finish()
+            return
+        }
         if (searchExpanded) {
             collapsePlaceSearch()
             return
@@ -828,10 +900,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     override fun onSavePoint(latLng: LatLng, title: String, note: String) {
         val uid = session?.userId ?: return
         Db.insertPoint(uid, title, note, latLng.latitude, latLng.longitude)
-        symbolManager?.create(SymbolOptions()
-            .withLatLng(latLng)
-            .withTextField(title)
-            .withTextOffset(arrayOf(0f, -1.5f)))
+        redrawPoints()
         binding.root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         binding.root.showGtrackMessage("已保存「$title」")
         refreshRecentRow()
@@ -851,17 +920,59 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     private fun showPointDetail(id: Long) {
-        val point = Db.pointById(id) ?: return
-        flyToPoint(LatLng(point.lat, point.lng), 17.0)
-        PointDetailSheet.of(id).show(supportFragmentManager, "point-detail")
+        val p = Db.pointById(id) ?: return
+        flyToPoint(LatLng(p.lat, p.lng), 17.0)
+        showViewerCard()
+        val vb = SheetPointDetailBinding.inflate(layoutInflater, binding.viewerCard, true)
+        vb.tvPdTitle.text = p.title
+        val note = p.note?.takeIf { it.isNotBlank() }
+        if (note == null) vb.tvPdNote.visibility = android.view.View.GONE
+        else { vb.tvPdNote.visibility = android.view.View.VISIBLE; vb.tvPdNote.text = "备注：$note" }
+        vb.tvPdMeta.text = buildString {
+            append("%.6f, %.6f · WGS84".format(Locale.US, p.lat, p.lng)).append('\n')
+            append(SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(Date(p.createdAt)))
+            p.accuracyM?.let { append(" · 精度 ±%.0fm".format(Locale.US, it)) }
+        }
+        vb.btnPdClose.setOnClickListener { hideViewerCard() }
+        vb.btnPdEdit.setOnClickListener { onEditPoint(p) }
+        vb.btnPdLocate.setOnClickListener { flyToPoint(LatLng(p.lat, p.lng), 17.0) }
+        vb.btnPdDelete.setOnClickListener { onDeletePoint(p) }
+    }
+
+    private fun showViewerCard() {
+        binding.viewerCard.removeAllViews()
+        binding.viewerCard.visibility = android.view.View.VISIBLE
+        binding.dock.visibility = android.view.View.GONE
+    }
+
+    private fun hideViewerCard() {
+        binding.viewerCard.removeAllViews()
+        binding.viewerCard.visibility = android.view.View.GONE
+        binding.dock.visibility = android.view.View.VISIBLE
     }
 
     private fun showTrackDetail(id: Long) {
-        if (Db.trackById(id) == null) return
+        val t = Db.trackById(id) ?: return
         viewingTrackId = id
         applyViewingTrack()
         showTrackOverviewFor(id)
-        TrackDetailSheet.of(id).show(supportFragmentManager, "track-detail")
+        showViewerCard()
+        val vb = SheetTrackDetailBinding.inflate(layoutInflater, binding.viewerCard, true)
+        vb.tvTdTitle.text = t.title?.takeIf { it.isNotBlank() }
+            ?: "轨迹 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(t.startAt))}"
+        val mins = (((t.endAt ?: System.currentTimeMillis()) - t.startAt) / 60_000L).coerceAtLeast(0)
+        vb.tvTdMeta.text = buildString {
+            append("里程 %.2f km · %d 点".format(Locale.US, t.distanceM / 1000.0, t.pointCount))
+            append('\n')
+            append(if (mins >= 60) "时长 ${mins / 60} 时 ${mins % 60} 分" else "时长 ${mins % 60} 分")
+            append('\n')
+            append("开始 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(t.startAt))}")
+            t.endAt?.let { append(" · 结束 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(it))}") }
+                ?: append(" · 未闭合")
+        }
+        vb.btnTdClose.setOnClickListener { hideViewerCard() }
+        vb.btnTdExport.setOnClickListener { onExportTrack(id) }
+        vb.btnTdDelete.setOnClickListener { onDeleteTrack(id) }
     }
 
     /** 列表里查看的轨迹：地图画这条，而不是只画最新一条；单点轨迹用高亮圆点。 */
@@ -879,6 +990,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 Feature.fromGeometry(Point.fromLngLat(pts[0].second, pts[0].first)),
             )
         }
+        redrawTrackEnds(pts)
     }
 
     private fun flyToPoint(target: LatLng, zoom: Double) {
@@ -977,8 +1089,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             .setMessage("确定删除「${point.title}」吗？删除后不可恢复。")
             .setPositiveButton("删除") { _, _ ->
                 Db.deletePoint(point.id)
-                (supportFragmentManager.findFragmentByTag("point-detail")
-                    as? androidx.fragment.app.DialogFragment)?.dismiss()
+                hideViewerCard()
                 redrawPoints()
                 refreshRecentRow()
                 binding.root.showGtrackMessage("已删除「${point.title}」")
@@ -1005,8 +1116,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             .setMessage("确定删除「$title」及其 ${track.pointCount} 个轨迹点吗？删除后不可恢复。")
             .setPositiveButton("删除") { _, _ ->
                 if (Db.deleteTrack(trackId)) {
-                    (supportFragmentManager.findFragmentByTag("track-detail")
-                        as? androidx.fragment.app.DialogFragment)?.dismiss()
+                    hideViewerCard()
                     if (viewingTrackId == trackId) {
                         viewingTrackId = null
                         searchHighlightSource?.setGeoJson(
