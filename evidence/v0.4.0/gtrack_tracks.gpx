@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Gtrack" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gtrack="https://gtrack.app/xmlns/gpx/1">
+  <trk>
+    <name>轨迹 12-02 14:50</name>
+    <time>2026-12-02T06:50:11Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 14:55</name>
+    <time>2026-12-02T06:55:02Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 16:18</name>
+    <time>2026-12-02T08:18:46Z</time>
+    <trkseg>
+      <trkpt lat="28.709635" lon="116.013591">
+        <time>2026-12-02T08:20:51Z</time>
+        <extensions><gtrack:accuracy unit="m">5.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.709671" lon="116.013607">
+        <time>2026-12-02T08:20:53Z</time>
+        <extensions><gtrack:accuracy unit="m">30.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.709835" lon="116.013691">
+        <time>2026-12-02T08:23:22Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710035" lon="116.013791">
+        <time>2026-12-02T08:23:25Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.013891">
+        <time>2026-12-02T08:23:27Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710435" lon="116.013991">
+        <time>2026-12-02T08:23:29Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 16:27</name>
+    <time>2026-12-02T08:27:12Z</time>
+    <trkseg>
+      <trkpt lat="28.709635" lon="116.013591">
+        <time>2026-12-02T08:27:46Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.709835" lon="116.013691">
+        <time>2026-12-02T08:27:48Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710035" lon="116.013791">
+        <time>2026-12-02T08:27:50Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.013891">
+        <time>2026-12-02T08:27:52Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710435" lon="116.013991">
+        <time>2026-12-02T08:27:54Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 16:35</name>
+    <time>2026-12-02T08:35:37Z</time>
+    <trkseg>
+      <trkpt lat="28.709835" lon="116.013691">
+        <time>2026-12-02T08:35:59Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710035" lon="116.013791">
+        <time>2026-12-02T08:36:01Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.013891">
+        <time>2026-12-02T08:36:03Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 16:51</name>
+    <time>2026-12-02T08:51:34Z</time>
+    <trkseg>
+      <trkpt lat="28.709635" lon="116.013591">
+        <time>2026-12-02T08:52:24Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.709835" lon="116.013691">
+        <time>2026-12-02T08:52:26Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710035" lon="116.013791">
+        <time>2026-12-02T08:52:28Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.013891">
+        <time>2026-12-02T08:52:30Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:22</name>
+    <time>2026-12-02T09:22:03Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:29</name>
+    <time>2026-12-02T09:29:34Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:36</name>
+    <time>2026-12-02T09:36:11Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:38</name>
+    <time>2026-12-02T09:38:05Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:41</name>
+    <time>2026-12-02T09:41:52Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:43</name>
+    <time>2026-12-02T09:43:31Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:50</name>
+    <time>2026-12-02T09:50:04Z</time>
+    <trkseg>
+      <trkpt lat="28.710235" lon="116.013891">
+        <time>2026-12-02T09:50:05Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.014091">
+        <time>2026-12-02T09:50:07Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.014291">
+        <time>2026-12-02T09:50:09Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+      <trkpt lat="28.710235" lon="116.014491">
+        <time>2026-12-02T09:50:10Z</time>
+        <extensions><gtrack:accuracy unit="m">500.0</gtrack:accuracy></extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:56</name>
+    <time>2026-12-02T09:56:43Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:58</name>
+    <time>2026-12-02T09:58:22Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 17:59</name>
+    <time>2026-12-02T09:59:27Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+  <trk>
+    <name>轨迹 12-02 18:05</name>
+    <time>2026-12-02T10:05:51Z</time>
+    <trkseg>
+    </trkseg>
+  </trk>
+</gpx>

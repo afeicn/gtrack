@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Gtrack</name><Folder><name>导出数据</name>
+    <Placemark>
+      <name>GtrackFix</name>
+      <description></description>
+      <ExtendedData>
+        <Data name="accuracy_m"><value></value></Data>
+        <Data name="created_at"><value>2026-12-02T07:56:21Z</value></Data>
+      </ExtendedData>
+      <Point><coordinates>116.01359100000003,28.709635000000006,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Gtr ack Fix Live</name>
+      <description></description>
+      <ExtendedData>
+        <Data name="accuracy_m"><value></value></Data>
+        <Data name="created_at"><value>2026-12-02T09:49:08Z</value></Data>
+      </ExtendedData>
+      <Point><coordinates>116.01389100000002,28.710235000000008,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>Save Evidence</name>
+      <description></description>
+      <ExtendedData>
+        <Data name="accuracy_m"><value></value></Data>
+        <Data name="created_at"><value>2026-12-02T10:01:53Z</value></Data>
+      </ExtendedData>
+      <Point><coordinates>116.014491,28.710235000000008,0</coordinates></Point>
+    </Placemark>
+  </Folder>
+</Document>
+</kml>

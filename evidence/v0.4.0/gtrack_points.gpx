@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Gtrack" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gtrack="https://gtrack.app/xmlns/gpx/1">
+  <wpt lat="28.709635000000006" lon="116.01359100000003">
+    <name>GtrackFix</name>
+    <desc></desc>
+    <time>2026-12-02T07:56:21Z</time>
+  </wpt>
+  <wpt lat="28.710235000000008" lon="116.01389100000002">
+    <name>Gtr ack Fix Live</name>
+    <desc></desc>
+    <time>2026-12-02T09:49:08Z</time>
+  </wpt>
+  <wpt lat="28.710235000000008" lon="116.014491">
+    <name>Save Evidence</name>
+    <desc></desc>
+    <time>2026-12-02T10:01:53Z</time>
+  </wpt>
+</gpx>

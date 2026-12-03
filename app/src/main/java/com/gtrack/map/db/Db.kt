@@ -105,6 +105,23 @@ object Db {
             if (accuracyM == null) putNull("accuracy_m") else put("accuracy_m", accuracyM)
         }.let { w.insert("points", null, it) }
 
+    fun pointById(id: Long): Point? =
+        r.rawQuery("SELECT id,title,note,lat,lng,created_at,accuracy_m FROM points WHERE id=?",
+            arrayOf(id.toString())).use { c ->
+            if (c.moveToFirst()) Point(c.getLong(0), c.getString(1), c.getString(2),
+                c.getDouble(3), c.getDouble(4), c.getLong(5),
+                if (c.isNull(6)) null else c.getDouble(6)) else null
+        }
+
+    fun updatePoint(id: Long, title: String, note: String) {
+        ContentValues().apply { put("title", title); put("note", note) }
+            .let { w.update("points", it, "id=?", arrayOf(id.toString())) }
+    }
+
+    fun deletePoint(id: Long) {
+        w.delete("points", "id=?", arrayOf(id.toString()))
+    }
+
     fun pointsOf(userId: Long): List<Point> =
         r.rawQuery("SELECT id,title,note,lat,lng,created_at,accuracy_m FROM points WHERE user_id=? ORDER BY id",
             arrayOf(userId.toString())).use { c ->
@@ -161,6 +178,70 @@ object Db {
         ContentValues().apply {
             put("end_at", System.currentTimeMillis()); put("distance_m", distanceM)
         }.let { w.update("tracks", it, "id=?", arrayOf(trackId.toString())) }
+    }
+
+    data class TrackRow(
+        val id: Long,
+        val title: String?,
+        val startAt: Long,
+        val endAt: Long?,
+        val distanceM: Double,
+        val pointCount: Int,
+    )
+
+    fun tracksOf(userId: Long): List<TrackRow> =
+        r.rawQuery(
+            """SELECT t.id,t.title,t.start_at,t.end_at,t.distance_m,
+                      (SELECT COUNT(*) FROM track_points p WHERE p.track_id=t.id)
+               FROM tracks t WHERE t.user_id=? ORDER BY t.id DESC""",
+            arrayOf(userId.toString())).use { c ->
+            buildList {
+                while (c.moveToNext()) add(TrackRow(c.getLong(0), c.getString(1), c.getLong(2),
+                    if (c.isNull(3)) null else c.getLong(3), c.getDouble(4), c.getInt(5)))
+            }
+        }
+
+    fun trackById(id: Long): TrackRow? =
+        r.rawQuery(
+            """SELECT t.id,t.title,t.start_at,t.end_at,t.distance_m,
+                      (SELECT COUNT(*) FROM track_points p WHERE p.track_id=t.id)
+               FROM tracks t WHERE t.id=?""",
+            arrayOf(id.toString())).use { c ->
+            if (c.moveToFirst()) TrackRow(c.getLong(0), c.getString(1), c.getLong(2),
+                if (c.isNull(3)) null else c.getLong(3), c.getDouble(4), c.getInt(5)) else null
+        }
+
+    fun exportTrackById(trackId: Long): ExportTrack? {
+        val track = r.rawQuery("SELECT id,title,start_at FROM tracks WHERE id=?",
+            arrayOf(trackId.toString())).use { c ->
+            if (c.moveToFirst()) Track(c.getLong(0), c.getString(1), c.getLong(2)) else null
+        } ?: return null
+        val points = r.rawQuery(
+            "SELECT lat,lng,acc,ts FROM track_points WHERE track_id=? ORDER BY id",
+            arrayOf(trackId.toString()),
+        ).use { pointCursor ->
+            buildList {
+                var sequence = 1
+                while (pointCursor.moveToNext()) add(ExportTrackPoint(
+                    sequence++, pointCursor.getDouble(0), pointCursor.getDouble(1),
+                    if (pointCursor.isNull(2)) null else pointCursor.getDouble(2),
+                    pointCursor.getLong(3),
+                ))
+            }
+        }
+        return ExportTrack(track, points)
+    }
+
+    /** 删除已闭合轨迹并级联删轨迹点；录制中的轨迹拒绝删除。 */
+    fun deleteTrack(trackId: Long): Boolean {
+        if (!isTrackClosed(trackId)) return false
+        w.beginTransaction()
+        try {
+            w.delete("track_points", "track_id=?", arrayOf(trackId.toString()))
+            w.delete("tracks", "id=?", arrayOf(trackId.toString()))
+            w.setTransactionSuccessful()
+        } finally { w.endTransaction() }
+        return true
     }
 
     fun trackPoints(trackId: Long): List<Pair<Double, Double>> =

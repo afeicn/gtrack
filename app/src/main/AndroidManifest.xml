@@ -54,6 +54,12 @@
             android:exported="false"
             android:theme="@style/Theme.Gtrack" />
 
+        <activity
+            android:name=".ui.DataActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Gtrack" />
+
         <service
             android:name=".track.TrackService"
             android:exported="false"

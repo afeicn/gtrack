@@ -18,18 +18,24 @@ class PointSheetFragment : BottomSheetDialogFragment() {
 
     override fun getTheme(): Int = com.gtrack.map.R.style.ThemeOverlay_Gtrack_PointSheet
 
-    interface OnSave { fun onSavePoint(latLng: LatLng, title: String, note: String) }
+    interface OnSave {
+        fun onSavePoint(latLng: LatLng, title: String, note: String)
+        fun onUpdatePoint(pointId: Long, title: String, note: String)
+    }
 
     private var _b: SheetPointBinding? = null
     private val b get() = _b!!
 
     private var lat = 0.0
     private var lng = 0.0
+    private var editPointId = -1L
 
     companion object {
         private const val ARG_LAT = "lat"
         private const val ARG_LNG = "lng"
         private const val ARG_TITLE = "title"
+        private const val ARG_NOTE = "note"
+        private const val ARG_ID = "point_id"
 
         fun of(latLng: LatLng, title: String? = null) = PointSheetFragment().apply {
             arguments = Bundle().apply {
@@ -38,6 +44,17 @@ class PointSheetFragment : BottomSheetDialogFragment() {
                 title?.let { putString(ARG_TITLE, it) }
             }
         }
+
+        fun ofEdit(pointId: Long, latLng: LatLng, title: String, note: String?) =
+            PointSheetFragment().apply {
+                arguments = Bundle().apply {
+                    putLong(ARG_ID, pointId)
+                    putDouble(ARG_LAT, latLng.latitude)
+                    putDouble(ARG_LNG, latLng.longitude)
+                    putString(ARG_TITLE, title)
+                    putString(ARG_NOTE, note)
+                }
+            }
     }
 
     override fun onCreateView(
@@ -51,7 +68,9 @@ class PointSheetFragment : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         lat = arguments?.getDouble(ARG_LAT) ?: 0.0
         lng = arguments?.getDouble(ARG_LNG) ?: 0.0
+        editPointId = arguments?.getLong(ARG_ID) ?: -1L
         b.etTitle.setText(arguments?.getString(ARG_TITLE).orEmpty())
+        b.etNote.setText(arguments?.getString(ARG_NOTE).orEmpty())
         b.tvSheetCoord.text = "当前位置 · %.6f, %.6f".format(lat, lng)
 
         // 键盘弹出时把整张 sheet 内容顶起，保存按钮固定在键盘上沿
@@ -76,8 +95,10 @@ class PointSheetFragment : BottomSheetDialogFragment() {
 
         b.btnSave.setOnClickListener {
             val title = b.etTitle.text.toString().ifEmpty { "未命名" }
-            (activity as? OnSave)?.onSavePoint(LatLng(lat, lng), title,
-                b.etNote.text.toString())
+            val note = b.etNote.text.toString()
+            val host = activity as? OnSave
+            if (editPointId > 0) host?.onUpdatePoint(editPointId, title, note)
+            else host?.onSavePoint(LatLng(lat, lng), title, note)
             dismiss()
         }
         b.btnClose.setOnClickListener { dismiss() }

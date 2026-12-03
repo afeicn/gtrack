@@ -36,8 +36,15 @@ import com.gtrack.map.search.PlaceSearchResult
 import com.gtrack.map.search.TiandituSearchClient
 import com.gtrack.map.track.TrackService
 import com.gtrack.map.ui.AuthActivity
+import com.gtrack.map.ui.DataActivity
+import com.gtrack.map.ui.PointDetailSheet
 import com.gtrack.map.ui.PointSheetFragment
 import com.gtrack.map.ui.SettingsActivity
+import com.gtrack.map.ui.TrackDetailSheet
+import com.gtrack.map.export.CsvExporter
+import com.gtrack.map.export.GpxExporter
+import com.gtrack.map.export.KmlExporter
+import com.gtrack.map.ui.showGtrackDialog
 import com.gtrack.map.ui.showGtrackMessage
 import com.gtrack.map.ui.setGtrackSurface
 import org.maplibre.android.MapLibre
@@ -72,7 +79,8 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
+class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
+    PointDetailSheet.Listener, TrackDetailSheet.Listener {
 
     private data class GpsQualityUi(
         val label: String,
@@ -113,6 +121,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[]}"""
         const val REQ_LOC = 100
         private const val REQ_SETTINGS = 101
+        private const val REQ_DATA = 102
         @Volatile var pendingTrackBackNotice = false
     }
 
@@ -202,6 +211,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
             openSettings()
         }
         binding.recordBar.setOnClickListener { openTrackPage() }
+        binding.recentRow.setOnClickListener { openDataPage() }
         binding.btnTrackOverview.setOnClickListener { showTrackOverview() }
         binding.btnMapRetry.setOnClickListener { map?.let { applyBasemap(it) } }
         binding.btnPoint.setOnClickListener {
@@ -476,8 +486,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         redrawPoints()
         redrawTrack()
         val activeTrack = session?.userId?.let(Db::activeTrack)
+        val pendingCamera = pendingCameraAction
+        this.pendingCameraAction = null
         if (activeTrack != null && Db.trackPoints(activeTrack.id).size > 1) {
             showTrackOverview()
+        } else if (pendingCamera != null) {
+            pendingCamera()
         } else {
             centerOnDeviceLocation()
         }
@@ -758,6 +772,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (ExportShare.onActivityResult(this, requestCode, resultCode, data)) return
+        if (requestCode == REQ_DATA && resultCode == RESULT_OK && data != null) {
+            when {
+                data.hasExtra(DataActivity.EXTRA_POINT_ID) ->
+                    showPointDetail(data.getLongExtra(DataActivity.EXTRA_POINT_ID, -1L))
+                data.hasExtra(DataActivity.EXTRA_TRACK_ID) ->
+                    showTrackDetail(data.getLongExtra(DataActivity.EXTRA_TRACK_ID, -1L))
+                data.hasExtra(DataActivity.EXTRA_FIT_IDS) ->
+                    fitPoints(data.getLongArrayExtra(DataActivity.EXTRA_FIT_IDS) ?: LongArray(0))
+            }
+            return
+        }
         if (requestCode != REQ_SETTINGS || resultCode != RESULT_OK ||
             data?.getBooleanExtra(SettingsActivity.EXTRA_EXPORT_MAP, false) != true) return
         val currentMap = map
@@ -793,6 +818,168 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave {
         binding.root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         binding.root.showGtrackMessage("已保存「$title」")
         refreshRecentRow()
+    }
+
+    override fun onUpdatePoint(pointId: Long, title: String, note: String) {
+        Db.updatePoint(pointId, title, note)
+        redrawPoints()
+        refreshRecentRow()
+        binding.root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        binding.root.showGtrackMessage("已更新「$title」")
+    }
+
+    // ---------- 我的数据 / 详情 ----------
+    private fun openDataPage() {
+        startActivityForResult(Intent(this, DataActivity::class.java), REQ_DATA)
+    }
+
+    private fun showPointDetail(id: Long) {
+        val point = Db.pointById(id) ?: return
+        flyToPoint(LatLng(point.lat, point.lng), 17.0)
+        PointDetailSheet.of(id).show(supportFragmentManager, "point-detail")
+    }
+
+    private fun showTrackDetail(id: Long) {
+        if (Db.trackById(id) == null) return
+        showTrackOverviewFor(id)
+        TrackDetailSheet.of(id).show(supportFragmentManager, "track-detail")
+    }
+
+    private fun flyToPoint(target: LatLng, zoom: Double) {
+        val action: () -> Unit = {
+            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, zoom), 600)
+            Unit
+        }
+        pendingCameraAction = action
+        action()
+    }
+
+    private var pendingCameraAction: (() -> Unit)? = null
+
+    private fun fitBounds(coordinates: List<Pair<Double, Double>>) {
+        val action: () -> Unit = { fitBoundsNow(coordinates) }
+        pendingCameraAction = action
+        action()
+    }
+
+    private fun fitBoundsNow(coordinates: List<Pair<Double, Double>>) {
+        val m = map ?: return
+        if (coordinates.isEmpty()) return
+        val points = coordinates.map { LatLng(it.first, it.second) }
+        val minLat = coordinates.minOf { it.first }
+        val maxLat = coordinates.maxOf { it.first }
+        val minLng = coordinates.minOf { it.second }
+        val maxLng = coordinates.maxOf { it.second }
+        if (points.size < 2 || (minLat == maxLat && minLng == maxLng)) {
+            m.animateCamera(CameraUpdateFactory.newLatLngZoom(points.last(), 15.0), 500)
+            return
+        }
+        val bounds = LatLngBounds.Builder().includes(points).build()
+        val density = resources.displayMetrics.density
+        m.animateCamera(
+            CameraUpdateFactory.newLatLngBounds(
+                bounds,
+                (32 * density).toInt(),
+                (178 * density).toInt(),
+                (32 * density).toInt(),
+                (300 * density).toInt(),
+            ),
+            600,
+        )
+    }
+
+    private fun showTrackOverviewFor(trackId: Long) {
+        fitBounds(Db.trackPoints(trackId))
+    }
+
+    private fun fitPoints(ids: LongArray) {
+        val coordinates: List<Pair<Double, Double>> = ids.toList().mapNotNull { id: Long ->
+            val p = Db.pointById(id) ?: return@mapNotNull null
+            Pair(p.lat, p.lng)
+        }
+        if (coordinates.isEmpty()) {
+            binding.root.showGtrackMessage("这些点位已被删除")
+            return
+        }
+        fitBounds(coordinates)
+    }
+
+    private fun exportTrackFlow(trackId: Long) {
+        val track = Db.exportTrackById(trackId) ?: return
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("导出轨迹")
+            .setItems(arrayOf("CSV", "GPX", "KML")) { _, which ->
+                val file = when (which) {
+                    0 -> CsvExporter.tracks(this, listOf(track))
+                    1 -> GpxExporter.tracks(this, listOf(track))
+                    else -> KmlExporter.tracks(this, listOf(track))
+                }
+                ExportShare.showActions(this, file, when (which) {
+                    0 -> "text/csv"
+                    1 -> "application/gpx+xml"
+                    else -> "application/vnd.google-earth.kml+xml"
+                })
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
+    }
+
+    override fun onEditPoint(point: com.gtrack.map.model.Point) {
+        PointSheetFragment.ofEdit(point.id, LatLng(point.lat, point.lng), point.title, point.note)
+            .show(supportFragmentManager, "point")
+    }
+
+    override fun onLocatePoint(point: com.gtrack.map.model.Point) {
+        flyToPoint(LatLng(point.lat, point.lng), 17.0)
+    }
+
+    override fun onDeletePoint(point: com.gtrack.map.model.Point) {
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("删除点位")
+            .setMessage("确定删除「${point.title}」吗？删除后不可恢复。")
+            .setPositiveButton("删除") { _, _ ->
+                Db.deletePoint(point.id)
+                (supportFragmentManager.findFragmentByTag("point-detail")
+                    as? androidx.fragment.app.DialogFragment)?.dismiss()
+                redrawPoints()
+                refreshRecentRow()
+                binding.root.showGtrackMessage("已删除「${point.title}」")
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
+    }
+
+    override fun onExportTrack(trackId: Long) {
+        exportTrackFlow(trackId)
+    }
+
+    override fun onDeleteTrack(trackId: Long) {
+        if (TrackService.recordingTrackId == trackId) {
+            binding.root.showGtrackMessage("该轨迹正在录制，请先停止后再删除")
+            return
+        }
+        val track = Db.trackById(trackId) ?: return
+        val title = track.title?.takeIf { it.isNotBlank() }
+            ?: "轨迹 ${SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(track.startAt))}"
+        MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Gtrack_AlertDialog)
+            .setGtrackSurface()
+            .setTitle("删除轨迹")
+            .setMessage("确定删除「$title」及其 ${track.pointCount} 个轨迹点吗？删除后不可恢复。")
+            .setPositiveButton("删除") { _, _ ->
+                if (Db.deleteTrack(trackId)) {
+                    (supportFragmentManager.findFragmentByTag("track-detail")
+                        as? androidx.fragment.app.DialogFragment)?.dismiss()
+                    redrawTrack()
+                    refreshRecentRow()
+                    binding.root.showGtrackMessage("已删除「$title」")
+                } else {
+                    binding.root.showGtrackMessage("该轨迹正在录制，请先停止后再删除")
+                }
+            }
+            .setNegativeButton("取消", null)
+            .showGtrackDialog()
     }
 
     private fun refreshRecentRow() {

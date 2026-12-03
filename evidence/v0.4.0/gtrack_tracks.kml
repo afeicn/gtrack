@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Gtrack</name><Folder><name>导出数据</name>
+    <Placemark>
+      <name>轨迹 12-02 14:50</name>
+      <description>开始时间：2026-12-02T06:50:11Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 14:55</name>
+      <description>开始时间：2026-12-02T06:55:02Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 16:18</name>
+      <description>开始时间：2026-12-02T08:18:46Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+        116.013591,28.709635,0
+        116.013607,28.709671,0
+        116.013691,28.709835,0
+        116.013791,28.710035,0
+        116.013891,28.710235,0
+        116.013991,28.710435,0
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 16:27</name>
+      <description>开始时间：2026-12-02T08:27:12Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+        116.013591,28.709635,0
+        116.013691,28.709835,0
+        116.013791,28.710035,0
+        116.013891,28.710235,0
+        116.013991,28.710435,0
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 16:35</name>
+      <description>开始时间：2026-12-02T08:35:37Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+        116.013691,28.709835,0
+        116.013791,28.710035,0
+        116.013891,28.710235,0
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 16:51</name>
+      <description>开始时间：2026-12-02T08:51:34Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+        116.013591,28.709635,0
+        116.013691,28.709835,0
+        116.013791,28.710035,0
+        116.013891,28.710235,0
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:22</name>
+      <description>开始时间：2026-12-02T09:22:03Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:29</name>
+      <description>开始时间：2026-12-02T09:29:34Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:36</name>
+      <description>开始时间：2026-12-02T09:36:11Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:38</name>
+      <description>开始时间：2026-12-02T09:38:05Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:41</name>
+      <description>开始时间：2026-12-02T09:41:52Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:43</name>
+      <description>开始时间：2026-12-02T09:43:31Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:50</name>
+      <description>开始时间：2026-12-02T09:50:04Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+        116.013891,28.710235,0
+        116.014091,28.710235,0
+        116.014291,28.710235,0
+        116.014491,28.710235,0
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:56</name>
+      <description>开始时间：2026-12-02T09:56:43Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:58</name>
+      <description>开始时间：2026-12-02T09:58:22Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 17:59</name>
+      <description>开始时间：2026-12-02T09:59:27Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>轨迹 12-02 18:05</name>
+      <description>开始时间：2026-12-02T10:05:51Z</description>
+      <LineString><tessellate>1</tessellate><coordinates>
+      </coordinates></LineString>
+    </Placemark>
+  </Folder>
+</Document>
+</kml>
