@@ -54,6 +54,10 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.maps.MapLibreMap
@@ -224,7 +228,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             val target = map?.cameraPosition?.target ?: lastKnownLatLng()
             if (target == null) {
                 binding.root.showGtrackMessage("尚未取得位置，请先定位")
-            } else openPointSheet(target)
+            } else openPointSheet(screenToWgs(target))
         }
         binding.btnTrack.setOnClickListener { openTrackPage() }
         binding.btnStop.setOnClickListener { openTrackPage() }
@@ -307,6 +311,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapTerrain.setOnClickListener { chooseBasemap("ter", sheet) }
         sheet.cardBasemapVec.setOnClickListener { chooseBasemap("vec", sheet) }
         sheet.cardBasemapCustom.setOnClickListener { chooseBasemap("custom", sheet) }
+        sheet.cardBasemapAmap.setOnClickListener { chooseBasemap("amap", sheet) }
+        sheet.cardBasemapGoogle.setOnClickListener { chooseBasemap("google", sheet) }
+        sheet.cardBasemapArcgis.setOnClickListener { chooseBasemap("arcgis", sheet) }
         val originalBottomPadding = sheet.layerSheetRoot.paddingBottom
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet.layerSheetScroll) { _, insets ->
             val navBottom = insets.getInsets(
@@ -348,7 +355,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 startActivity(Intent(this, SettingsActivity::class.java))
                 return
             }
-        } else if (next != "osm" && tdtKey().isEmpty()) {
+        } else if (next !in setOf("osm", "amap", "google", "arcgis") && tdtKey().isEmpty()) {
             binding.root.showGtrackMessage("请先在设置中配置天地图密钥")
             startActivity(Intent(this, SettingsActivity::class.java))
             return
@@ -367,11 +374,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapTerrain.isSelected = selected == "ter"
         sheet.cardBasemapVec.isSelected = selected == "vec"
         sheet.cardBasemapCustom.isSelected = selected == "custom"
+        sheet.cardBasemapAmap.isSelected = selected == "amap"
+        sheet.cardBasemapGoogle.isSelected = selected == "google"
+        sheet.cardBasemapArcgis.isSelected = selected == "arcgis"
         sheet.markBasemapOsm.visibility = if (selected == "osm") View.VISIBLE else View.GONE
         sheet.markBasemapTdt.visibility = if (selected == "tdt") View.VISIBLE else View.GONE
         sheet.markBasemapTerrain.visibility = if (selected == "ter") View.VISIBLE else View.GONE
         sheet.markBasemapVec.visibility = if (selected == "vec") View.VISIBLE else View.GONE
         sheet.markBasemapCustom.visibility = if (selected == "custom") View.VISIBLE else View.GONE
+        sheet.markBasemapAmap.visibility = if (selected == "amap") View.VISIBLE else View.GONE
+        sheet.markBasemapGoogle.visibility = if (selected == "google") View.VISIBLE else View.GONE
+        sheet.markBasemapArcgis.visibility = if (selected == "arcgis") View.VISIBLE else View.GONE
 
         val hasTdtKey = tdtKey().isNotEmpty()
         val tdtAlpha = if (hasTdtKey) 1f else 0.48f
@@ -384,15 +397,19 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             val u = customUrl()
             if (u.length > 30) u.take(30) + "…" else u
         } else {
-            "在设置中配置 XYZ 瓦片地址后可用"
+            "在设置中配置企业瓦片 XYZ 地址后可用"
         }
 
         sheet.switchCia.setOnCheckedChangeListener(null)
         sheet.switchCia.isChecked = ciaEnabled
-        sheet.switchCia.isEnabled = selected != "osm" && hasTdtKey
+        val ciaAvailable = selected == "amap" ||
+            (selected in setOf("tdt", "ter", "vec") && hasTdtKey)
+        sheet.switchCia.isEnabled = ciaAvailable
         sheet.switchCia.alpha = if (sheet.switchCia.isEnabled) 1f else 0.55f
         sheet.tvCiaSummary.text = when {
-            selected == "osm" -> "切换到天地图影像 / 地形底图后可用"
+            selected == "amap" -> "高德路网注记（与高德影像配套）"
+            selected == "osm" || selected == "custom" || selected == "google" || selected == "arcgis" ->
+                "切换到天地图 / 高德底图后可用"
             !hasTdtKey -> "配置天地图密钥后可用"
             else -> "天地图中文注记"
         }
@@ -421,6 +438,19 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             m.setMaxZoomPreference(21.0)
             m.setStyle(Style.Builder().fromJson(EMPTY_STYLE)) { style ->
                 addCustomLayers(style)
+                onStyle(style)
+            }
+        } else if (basemap in setOf("amap", "google", "arcgis")) {
+            val maxZoom = when (basemap) {
+                "google" -> 20.0
+                else -> 19.0
+            }
+            m.setMaxZoomPreference(maxZoom)
+            if (m.cameraPosition.zoom > maxZoom) {
+                m.moveCamera(CameraUpdateFactory.zoomTo(maxZoom))
+            }
+            m.setStyle(Style.Builder().fromJson(EMPTY_STYLE)) { style ->
+                addXyzLayers(style)
                 onStyle(style)
             }
         } else {
@@ -455,6 +485,38 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             }, 256))
         style.addLayer(RasterLayer("custom_img_l", "custom_img"))
         Log.d("GTRACK", "custom raster layer installed: $url")
+    }
+
+    /** 免密钥 XYZ 影像底图：高德 / Google / ArcGIS。高德是火星坐标，叠加层走 GCJ 纠偏。 */
+    private fun addXyzLayers(style: Style) {
+        val (id, url, srcMaxZoom) = when (basemap) {
+            "amap" -> Triple("amap_sat",
+                "https://webst01.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}", 18f)
+            "google" -> Triple("google_sat",
+                "https://mt1.google.com/vt?lyrs=s&x={x}&y={y}&z={z}", 20f)
+            else -> Triple("arcgis_sat",
+                "https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", 19f)
+        }
+        style.addSource(RasterSource(id,
+            TileSet("1.0.0", url).apply {
+                minZoom = 1f
+                maxZoom = srcMaxZoom
+            }, 256))
+        style.addLayer(RasterLayer("${id}_l", id))
+        Log.d("GTRACK", "XYZ raster layer installed: $basemap")
+
+        addHillshadeLayer(style, aboveLayerId = "${id}_l")
+
+        if (basemap == "amap" && ciaEnabled) {
+            style.addSource(RasterSource("amap_annot",
+                TileSet("1.0.0",
+                    "https://webst01.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}").apply {
+                    minZoom = 1f
+                    maxZoom = 18f
+                }, 256))
+            style.addLayer(RasterLayer("amap_annot_l", "amap_annot"))
+            Log.d("GTRACK", "amap annotation layer installed")
+        }
     }
 
     private fun addTdtLayers(style: Style) {
@@ -527,6 +589,80 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             "&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&tk=$key"
     }
 
+    // ---------- GCJ-02 纠偏（高德底图专用） ----------
+    /** 高德影像瓦片是火星坐标（GCJ-02）；DB 里始终存 WGS84，渲染时按底图换算。 */
+    private fun gcjOn() = basemap == "amap"
+
+    private fun mapLatLng(lat: Double, lng: Double): LatLng =
+        if (gcjOn()) { val g = wgs2gcj(lng, lat); LatLng(g[1], g[0]) } else LatLng(lat, lng)
+
+    private fun mapPoint(lat: Double, lng: Double): org.maplibre.geojson.Point =
+        if (gcjOn()) { val g = wgs2gcj(lng, lat); org.maplibre.geojson.Point.fromLngLat(g[0], g[1]) }
+        else org.maplibre.geojson.Point.fromLngLat(lng, lat)
+
+    /** 地图点击等拿到的屏幕坐标 → WGS84（存库前）。 */
+    private fun screenToWgs(latLng: LatLng): LatLng {
+        if (!gcjOn()) return latLng
+        val g = gcj2wgs(latLng.longitude, latLng.latitude)
+        return LatLng(g[1], g[0])
+    }
+
+    private fun gcjLocation(loc: Location): Location {
+        if (!gcjOn()) return loc
+        val g = wgs2gcj(loc.longitude, loc.latitude)
+        return Location(loc).apply { latitude = g[1]; longitude = g[0] }
+    }
+
+    private fun outOfChina(lng: Double, lat: Double) =
+        lng < 72.004 || lng > 137.834 || lat < 0.8293 || lat > 55.8271
+
+    private fun gcjTransformLat(x: Double, y: Double): Double {
+        var r = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y +
+            0.2 * kotlin.math.sqrt(abs(x))
+        r += (20.0 * sin(6.0 * x * PI) + 20.0 * sin(8.0 * x * PI)) * 2.0 / 3.0
+        r += (20.0 * sin(x * PI) + 40.0 * sin(x / 3.0 * PI)) * 2.0 / 3.0
+        r += (160.0 * sin(x / 12.0 * PI) + 320.0 * sin(x * PI / 30.0)) * 2.0 / 3.0
+        return r
+    }
+
+    private fun gcjTransformLng(x: Double, y: Double): Double {
+        var r = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y +
+            0.1 * kotlin.math.sqrt(abs(x))
+        r += (20.0 * sin(6.0 * x * PI) + 20.0 * sin(8.0 * x * PI)) * 2.0 / 3.0
+        r += (20.0 * sin(x * PI) + 40.0 * sin(x / 3.0 * PI)) * 2.0 / 3.0
+        r += (150.0 * sin(x / 12.0 * PI) + 300.0 * sin(x / 30.0 * PI)) * 2.0 / 3.0
+        return r
+    }
+
+    /** WGS84 → GCJ-02，返回 [lng, lat]。 */
+    private fun wgs2gcj(lng: Double, lat: Double): DoubleArray {
+        if (outOfChina(lng, lat)) return doubleArrayOf(lng, lat)
+        val a = 6378245.0
+        val ee = 0.00669342162296594323
+        var dLat = gcjTransformLat(lng - 105.0, lat - 35.0)
+        var dLng = gcjTransformLng(lng - 105.0, lat - 35.0)
+        val radLat = lat / 180.0 * PI
+        var magic = sin(radLat)
+        magic = 1 - ee * magic * magic
+        val sqrtMagic = kotlin.math.sqrt(magic)
+        dLat = dLat * 180.0 / ((a * (1 - ee)) / (magic * sqrtMagic) * PI)
+        dLng = dLng * 180.0 / (a / sqrtMagic * cos(radLat) * PI)
+        return doubleArrayOf(lng + dLng, lat + dLat)
+    }
+
+    /** GCJ-02 → WGS84（迭代逼近），返回 [lng, lat]。 */
+    private fun gcj2wgs(lng: Double, lat: Double): DoubleArray {
+        if (outOfChina(lng, lat)) return doubleArrayOf(lng, lat)
+        var wLng = lng
+        var wLat = lat
+        repeat(5) {
+            val g = wgs2gcj(wLng, wLat)
+            wLng += lng - g[0]
+            wLat += lat - g[1]
+        }
+        return doubleArrayOf(wLng, wLat)
+    }
+
     // ---------- 样式装载后：点/轨迹重绘 ----------
     private fun onStyle(style: Style) {
         val m = map ?: return
@@ -547,7 +683,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         trackEndsManager = SymbolManager(mapView!!, m, style, null, null).apply {
             iconAllowOverlap = true
         }
-        m.addOnMapLongClickListener { latLng -> openPointSheet(latLng); true }
+        m.addOnMapLongClickListener { latLng -> openPointSheet(screenToWgs(latLng)); true }
 
         var src = style.getSourceAs<GeoJsonSource>("trackline")
         if (src == null) {
@@ -598,14 +734,14 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val style = map?.style
         Db.pointsOf(uid).forEach { p ->
             sm.create(SymbolOptions()
-                .withLatLng(LatLng(p.lat, p.lng))
+                .withLatLng(mapLatLng(p.lat, p.lng))
                 .withIconImage("gtrack_pin")
                 .withIconSize(1.1f)
                 .withIconAnchor("bottom"))
             val title = p.title?.takeIf { it.isNotBlank() } ?: return@forEach
             val imgId = style?.let { labelTextImage(it, title) } ?: return@forEach
             sm.create(SymbolOptions()
-                .withLatLng(LatLng(p.lat, p.lng))
+                .withLatLng(mapLatLng(p.lat, p.lng))
                 .withIconImage(imgId)
                 .withIconSize(1.0f)
                 .withIconAnchor("top")
@@ -668,7 +804,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             return
         }
         val pairs = Db.trackPoints(track.id)
-        val pts = pairs.map { Point.fromLngLat(it.second, it.first) }
+        val pts = pairs.map { mapPoint(it.first, it.second) }
         trackSource?.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(pts)))
         redrawTrackEnds(pairs)
     }
@@ -685,12 +821,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         } ?: return
         if (points.isEmpty()) return
         sm.create(SymbolOptions()
-            .withLatLng(LatLng(points.first().first, points.first().second))
+            .withLatLng(mapLatLng(points.first().first, points.first().second))
             .withIconImage("gtrack_start")
             .withIconSize(1.0f))
         if (points.size > 1) {
             sm.create(SymbolOptions()
-                .withLatLng(LatLng(points.last().first, points.last().second))
+                .withLatLng(mapLatLng(points.last().first, points.last().second))
                 .withIconImage("gtrack_end")
                 .withIconSize(1.0f))
         }
@@ -705,7 +841,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             binding.root.showGtrackMessage("当前轨迹还没有可显示的点")
             return
         }
-        val points = coordinates.map { LatLng(it.first, it.second) }
+        val points = coordinates.map { mapLatLng(it.first, it.second) }
         val minLat = coordinates.minOf { it.first }
         val maxLat = coordinates.maxOf { it.first }
         val minLng = coordinates.minOf { it.second }
@@ -921,12 +1057,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         currentSearchResult = place
         setSearchHighlight(place)
         val target = LatLng(place.latitude, place.longitude)
-        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, 16.0), 600)
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(mapLatLng(place.latitude, place.longitude), 16.0), 600)
         if (openPointEntry) openPointSheet(target, place.name)
     }
 
     private fun setSearchHighlight(place: PlaceSearchResult) {
-        searchHighlightSource?.setGeoJson(Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude)))
+        searchHighlightSource?.setGeoJson(Feature.fromGeometry(mapPoint(place.latitude, place.longitude)))
     }
 
     private fun updateCompass(bearing: Double) {
@@ -1018,7 +1154,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
 
     private fun showPointDetail(id: Long) {
         val p = Db.pointById(id) ?: return
-        flyToPoint(LatLng(p.lat, p.lng), 17.0)
+        flyToPoint(mapLatLng(p.lat, p.lng), 17.0)
         showViewerCard()
         val vb = SheetPointDetailBinding.inflate(layoutInflater, binding.viewerCard, true)
         vb.tvPdTitle.text = p.title
@@ -1032,7 +1168,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         }
         vb.btnPdClose.setOnClickListener { hideViewerCard() }
         vb.btnPdEdit.setOnClickListener { onEditPoint(p) }
-        vb.btnPdLocate.setOnClickListener { flyToPoint(LatLng(p.lat, p.lng), 17.0) }
+        vb.btnPdLocate.setOnClickListener { flyToPoint(mapLatLng(p.lat, p.lng), 17.0) }
         vb.btnPdDelete.setOnClickListener { onDeletePoint(p) }
     }
 
@@ -1119,11 +1255,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val pts = Db.trackPoints(id)
         if (pts.isEmpty()) return
         trackSource?.setGeoJson(
-            Feature.fromGeometry(LineString.fromLngLats(pts.map { Point.fromLngLat(it.second, it.first) })),
+            Feature.fromGeometry(LineString.fromLngLats(pts.map { mapPoint(it.first, it.second) })),
         )
         if (pts.size == 1) {
             searchHighlightSource?.setGeoJson(
-                Feature.fromGeometry(Point.fromLngLat(pts[0].second, pts[0].first)),
+                Feature.fromGeometry(mapPoint(pts[0].first, pts[0].second)),
             )
         }
         redrawTrackEnds(pts)
@@ -1149,7 +1285,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     private fun fitBoundsNow(coordinates: List<Pair<Double, Double>>) {
         val m = map ?: return
         if (coordinates.isEmpty()) return
-        val points = coordinates.map { LatLng(it.first, it.second) }
+        val points = coordinates.map { mapLatLng(it.first, it.second) }
         val minLat = coordinates.minOf { it.first }
         val maxLat = coordinates.maxOf { it.first }
         val minLng = coordinates.minOf { it.second }
@@ -1215,7 +1351,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     override fun onLocatePoint(point: com.gtrack.map.model.Point) {
-        flyToPoint(LatLng(point.lat, point.lng), 17.0)
+        flyToPoint(mapLatLng(point.lat, point.lng), 17.0)
     }
 
     override fun onDeletePoint(point: com.gtrack.map.model.Point) {
@@ -1355,6 +1491,56 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         binding.gpsPillText.text = freshAccuracy?.let { "GPS ±%.0f m".format(it) } ?: "GPS 搜星中"
     }
 
+    /** 包装系统定位引擎：高德底图（GCJ-02）下把 GPS 坐标在源头纠偏，puck 与路网对齐。 */
+    private inner class GcjLocationEngine(
+        private val base: org.maplibre.android.location.engine.LocationEngine,
+    ) : org.maplibre.android.location.engine.LocationEngine {
+        private val wrapped = HashMap<
+            org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>,
+            org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>>()
+
+        private fun wrap(
+            cb: org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>,
+        ): org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult> =
+            wrapped.getOrPut(cb) {
+                object : org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult> {
+                    override fun onSuccess(result: org.maplibre.android.location.engine.LocationEngineResult) {
+                        if (!gcjOn()) { cb.onSuccess(result); return }
+                        cb.onSuccess(
+                            org.maplibre.android.location.engine.LocationEngineResult
+                                .create(result.locations.map { gcjLocation(it) }),
+                        )
+                    }
+                    override fun onFailure(error: Exception) = cb.onFailure(error)
+                }
+            }
+
+        @Throws(SecurityException::class)
+        override fun getLastLocation(
+            cb: org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>,
+        ) = base.getLastLocation(wrap(cb))
+
+        @Throws(SecurityException::class)
+        override fun requestLocationUpdates(
+            req: org.maplibre.android.location.engine.LocationEngineRequest,
+            cb: org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>,
+            looper: android.os.Looper?,
+        ) = base.requestLocationUpdates(req, wrap(cb), looper)
+
+        @Throws(SecurityException::class)
+        override fun requestLocationUpdates(
+            req: org.maplibre.android.location.engine.LocationEngineRequest,
+            pi: android.app.PendingIntent,
+        ) = base.requestLocationUpdates(req, pi)
+
+        override fun removeLocationUpdates(
+            cb: org.maplibre.android.location.engine.LocationEngineCallback<org.maplibre.android.location.engine.LocationEngineResult>,
+        ) = base.removeLocationUpdates(wrapped.remove(cb) ?: cb)
+
+        override fun removeLocationUpdates(pi: android.app.PendingIntent) =
+            base.removeLocationUpdates(pi)
+    }
+
     private fun setupLocationLayer(style: Style) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) return
@@ -1362,7 +1548,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         m.locationComponent.apply {
             activateLocationComponent(
                 LocationComponentActivationOptions.builder(this@MainActivity, style)
-                    .useDefaultLocationEngine(true)
+                    .locationEngine(GcjLocationEngine(
+                        org.maplibre.android.location.engine.LocationEngineDefault
+                            .getDefaultLocationEngine(this@MainActivity),
+                    ))
+                    .useDefaultLocationEngine(false)
                     .locationComponentOptions(
                         LocationComponentOptions.builder(this@MainActivity)
                             .foregroundDrawable(R.drawable.puck)
@@ -1378,7 +1568,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     private fun lastKnownLatLng(): LatLng? =
-        lastKnown?.let { LatLng(it.latitude, it.longitude) }
+        lastKnown?.let { mapLatLng(it.latitude, it.longitude) }
 
     @SuppressLint("MissingPermission")
     private fun startGpsMonitor() {
@@ -1505,7 +1695,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         val loc = lastKnown ?: return
         m.animateCamera(CameraUpdateFactory.newCameraPosition(
             CameraPosition.Builder()
-                .target(LatLng(loc.latitude, loc.longitude)).zoom(15.0).build()), 700, null)
+                .target(mapLatLng(loc.latitude, loc.longitude)).zoom(15.0).build()), 700, null)
     }
 
     // ---------- 生命周期 ----------

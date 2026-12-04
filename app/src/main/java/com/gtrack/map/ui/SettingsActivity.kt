@@ -82,12 +82,12 @@ class SettingsActivity : AppCompatActivity() {
             }
             MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
                 .setGtrackSurface()
-                .setTitle("自定义瓦片地址")
+                .setTitle("私有影像瓦片地址（企业部署）")
                 .setView(et)
                 .setPositiveButton("保存") { _, _ ->
                     prefs.edit().putString("custom_xyz", et.text.toString().trim()).apply()
                     render()
-                    binding.root.showGtrackMessage("已保存，图层菜单可切换自定义影像")
+                    binding.root.showGtrackMessage("已保存，图层菜单可切换私有影像")
                 }
                 .setNegativeButton("取消", null).showGtrackDialog()
         }
