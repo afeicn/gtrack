@@ -51,6 +51,8 @@ class TrackService : Service(), LocationListener {
     private var trackId: Long = -1
     private var lastLoc: Location? = null
     private var distanceM = 0.0
+    /** 精度门槛（米）：差于该值的点不入库；0=关闭。开始录制时读取，录制中不变。 */
+    private var accGateM = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -75,6 +77,8 @@ class TrackService : Service(), LocationListener {
     private fun startRecording() {
         lastLoc = null
         distanceM = 0.0
+        accGateM = getSharedPreferences("gtrack_settings", MODE_PRIVATE)
+            .getInt("track_acc_gate_m", 0)
         startForeground(NOTIF_ID, buildNotification("轨迹记录中"))
         recordingTrackId = trackId
         recordingStartedAt = System.currentTimeMillis()
@@ -104,6 +108,8 @@ class TrackService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(loc: Location) {
+        // 精度门槛：差于阈值的野点直接不入库（不影响跳点门的基准点）
+        if (accGateM > 0 && loc.hasAccuracy() && loc.accuracy > accGateM) return
         val prev = lastLoc
         if (prev != null) {
             val jump = haversine(prev, loc)

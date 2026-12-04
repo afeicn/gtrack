@@ -92,6 +92,25 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("取消", null).showGtrackDialog()
         }
 
+        binding.rowAccGate.setOnClickListener {
+            val options = arrayOf("关闭（全部记录）", "≤ 20 m", "≤ 50 m", "≤ 100 m")
+            val values = intArrayOf(0, 20, 50, 100)
+            val current = prefs.getInt("track_acc_gate_m", 0)
+            val checked = values.indexOf(current).coerceAtLeast(0)
+            MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+                .setGtrackSurface()
+                .setTitle("轨迹精度门槛")
+                .setSingleChoiceItems(options, checked) { dialog, which ->
+                    prefs.edit().putInt("track_acc_gate_m", values[which]).apply()
+                    render()
+                    dialog.dismiss()
+                    binding.root.showGtrackMessage(if (values[which] == 0)
+                        "已关闭：所有定位点都记录" else
+                        "已设置：精度差于 ${values[which]}m 的点不入库")
+                }
+                .setNegativeButton("取消", null).showGtrackDialog()
+        }
+
         binding.rowExportPoints.setOnClickListener { chooseExportFormat(isPoints = true) }
         binding.rowExportTracks.setOnClickListener { chooseExportFormat(isPoints = false) }
         binding.rowDataPoints.setOnClickListener {
@@ -182,6 +201,8 @@ class SettingsActivity : AppCompatActivity() {
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
         val cu = prefs.getString("custom_xyz", "") ?: ""
         binding.valCustomUrl.text = if (cu.isEmpty()) "未设置" else "已设置"
+        val gate = prefs.getInt("track_acc_gate_m", 0)
+        binding.valAccGate.text = if (gate == 0) "关闭" else "≤ $gate m"
         val uid = Auth.currentUser(this)?.userId
         if (uid == null) {
             binding.valDataPoints.text = ""
