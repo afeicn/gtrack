@@ -752,13 +752,20 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         searchHighlightSource = highlight
         currentSearchResult?.let(::setSearchHighlight)
 
-        symbolManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
-            iconAllowOverlap = true; textAllowOverlap = true
+        // SymbolManager 全生命周期只建一次：插件内部注册了 DidFinishLoadingStyle
+        // 监听且永不注销，每次切底图新建一对 manager 会让旧 manager 把旧坐标系
+        // （如 ArcGIS 期的 WGS84）数据重新塞回新样式——高德底图上表现为打点/起点
+        // 标记重复出现且偏移一个 GCJ 量。插件会在样式重载时自行恢复自己的图层，
+        // 下面 redrawPoints/redrawTrack 会用当前底图的坐标系重推一遍数据。
+        if (symbolManager == null) {
+            symbolManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
+                iconAllowOverlap = true; textAllowOverlap = true
+            }
+            trackEndsManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
+                iconAllowOverlap = true
+            }
+            m.addOnMapLongClickListener { latLng -> openPointSheet(screenToWgs(latLng)); true }
         }
-        trackEndsManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
-            iconAllowOverlap = true
-        }
-        m.addOnMapLongClickListener { latLng -> openPointSheet(screenToWgs(latLng)); true }
 
         redrawPoints()
         redrawTrack()
@@ -1798,6 +1805,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             catch (_: Exception) {}
         }
         gnssCallback = null
+        symbolManager?.onDestroy(); symbolManager = null
+        trackEndsManager?.onDestroy(); trackEndsManager = null
         super.onDestroy(); mapView?.onDestroy()
     }
     override fun onSaveInstanceState(outState: Bundle) {
