@@ -82,7 +82,7 @@ class TrackService : Service(), LocationListener {
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         try {
             locationManager?.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER, 1000L, 2f, this)
+                LocationManager.GPS_PROVIDER, 500L, 0f, this)
         } catch (_: SecurityException) { stopSelf() }
     }
 
@@ -105,8 +105,14 @@ class TrackService : Service(), LocationListener {
 
     override fun onLocationChanged(loc: Location) {
         val prev = lastLoc
-        if (prev != null && haversine(prev, loc) < 2.0) return
-        if (prev != null) distanceM += haversine(prev, loc)
+        if (prev != null) {
+            val jump = haversine(prev, loc)
+            // 跳点门：隐含速度超过 30 m/s 的野点直接丢弃，避免轨迹乱甩
+            val dtSec = (loc.time - prev.time).coerceAtLeast(1L) / 1000.0
+            if (jump / dtSec > 30.0) return
+            if (jump < 2.0) return
+            distanceM += jump
+        }
         currentDistanceM = distanceM
         lastLoc = loc
         // Do not discard a sample because of poor accuracy; persist its acc value for review.

@@ -11,8 +11,8 @@ android {
         applicationId = "com.gtrack.map"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.7.5"
+        versionCode = 15
+        versionName = "0.7.6"
     }
 
     buildTypes {

@@ -68,7 +68,7 @@ class TrackActivity : AppCompatActivity() {
             updateStats()
             updateGpsStatus(lastLocation)
             redrawPageTrack()
-            if (TrackService.recordingTrackId != null) handler.postDelayed(this, 1000L)
+            if (TrackService.recordingTrackId != null) handler.postDelayed(this, 500L)
         }
     }
 
@@ -405,7 +405,21 @@ class TrackActivity : AppCompatActivity() {
         val track = Db.activeTrack(uid) ?: Db.latestTrack(uid)
         val points = track?.let { Db.trackPoints(it.id) }.orEmpty()
             .map { Point.fromLngLat(it.second, it.first) }
-        source.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(points)))
+            .toMutableList()
+        // 录制中：把折线实时接到最新定位点，线尾始终跟着定位球走
+        if (TrackService.recordingTrackId != null && points.isNotEmpty()) {
+            lastLocation?.takeIf { System.currentTimeMillis() - it.time <= 5_000L }?.let {
+                val last = points.last()
+                if (last.longitude() != it.longitude || last.latitude() != it.latitude) {
+                    points.add(Point.fromLngLat(it.longitude, it.latitude))
+                }
+            }
+        }
+        if (points.size >= 2) {
+            source.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(points)))
+        } else if (points.size == 1) {
+            source.setGeoJson(Feature.fromGeometry(Point.fromLngLat(points[0].longitude(), points[0].latitude())))
+        }
     }
 
     private fun centerOnCurrentTrack() {
@@ -454,8 +468,8 @@ class TrackActivity : AppCompatActivity() {
         locationManager = manager
         locationListener = listener
         try {
-            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000L, 0f, listener)
-            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, listener)
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, listener)
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 500L, 0f, listener)
             lastLocation = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             updateGpsStatus(lastLocation)

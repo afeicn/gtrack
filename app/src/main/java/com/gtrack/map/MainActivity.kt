@@ -1382,8 +1382,8 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         }
         locationManager = listener
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3000L, 0f, listener)
-            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 3000L, 0f, listener)
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000L, 0f, listener)
             lastKnown = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             updateGpsQuality(lastKnown)
