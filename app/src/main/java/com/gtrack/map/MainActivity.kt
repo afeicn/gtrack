@@ -482,9 +482,22 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
      * 因此若定位图层已存在，把栅格插到它下面。
      */
     private fun addBasemapLayer(style: Style, layer: RasterLayer) {
-        val anchor = style.getLayer(
-            org.maplibre.android.location.LocationComponentConstants.BEARING_LAYER)
-        if (anchor != null) style.addLayerBelow(layer, anchor.id) else style.addLayer(layer)
+        val anchor = locationStackAnchor(style)
+        if (anchor != null) style.addLayerBelow(layer, anchor) else style.addLayer(layer)
+    }
+
+    /**
+     * 定位图层栈的最底层 id（脉冲圈层，恒存在）。栈自下而上：
+     * 脉冲圈 → 精度圈 → 阴影 → 背景 → 前景(puck) → 罗盘。
+     * 所有业务图层插到它下面，保证精度圈和绿点永远浮在历史数据之上。
+     */
+    private fun locationStackAnchor(style: Style): String? {
+        return style.getLayer(
+            org.maplibre.android.location.LocationComponentConstants.PULSING_CIRCLE_LAYER)?.id
+            ?: style.getLayer(
+                org.maplibre.android.location.LocationComponentConstants.ACCURACY_LAYER)?.id
+            ?: style.getLayer(
+                org.maplibre.android.location.LocationComponentConstants.FOREGROUND_LAYER)?.id
     }
 
     /** 注记层压在影像/晕渲之上、定位球之下。 */
@@ -704,22 +717,21 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         } catch (e: Exception) {
             android.util.Log.e("GtrackIcons", "addImage failed", e)
         }
-        symbolManager = SymbolManager(mapView!!, m, style, null, null).apply {
-            iconAllowOverlap = true; textAllowOverlap = true
-        }
-        trackEndsManager = SymbolManager(mapView!!, m, style, null, null).apply {
-            iconAllowOverlap = true
-        }
-        m.addOnMapLongClickListener { latLng -> openPointSheet(screenToWgs(latLng)); true }
+        // 历史数据（针/轨迹/高亮）全部压在定位图层之下：定位球永远最上层，
+        // 旧数据再多也不遮挡“我现在在哪”。层序自下而上：影像 → 轨迹线 → 搜索高亮
+        // → 针与起终点 → 定位球。定位层未创建时退回默认顶层。
+        val locAnchor = locationStackAnchor(style)
 
         var src = style.getSourceAs<GeoJsonSource>("trackline")
         if (src == null) {
             src = GeoJsonSource("trackline",
                 Feature.fromGeometry(LineString.fromLngLats(emptyList())))
             style.addSource(src)
-            style.addLayer(LineLayer("trackline_l", "trackline").withProperties(
+            val tracklineLayer = LineLayer("trackline_l", "trackline").withProperties(
                 PropertyFactory.lineColor("#C64037"),
-                PropertyFactory.lineWidth(3.5f)))
+                PropertyFactory.lineWidth(3.5f))
+            if (locAnchor != null) style.addLayerBelow(tracklineLayer, locAnchor)
+            else style.addLayer(tracklineLayer)
         }
         trackSource = src
 
@@ -727,20 +739,31 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (highlight == null) {
             highlight = GeoJsonSource("search-highlight", FeatureCollection.fromFeatures(emptyList()))
             style.addSource(highlight)
-            style.addLayer(CircleLayer("search-highlight-circle", "search-highlight").withProperties(
+            val highlightLayer = CircleLayer("search-highlight-circle", "search-highlight").withProperties(
                 PropertyFactory.circleRadius(11f),
                 PropertyFactory.circleColor("#F2B137"),
                 PropertyFactory.circleOpacity(0.94f),
                 PropertyFactory.circleStrokeColor("#FFFEFA"),
                 PropertyFactory.circleStrokeWidth(3f),
-            ))
+            )
+            if (locAnchor != null) style.addLayerBelow(highlightLayer, locAnchor)
+            else style.addLayer(highlightLayer)
         }
         searchHighlightSource = highlight
         currentSearchResult?.let(::setSearchHighlight)
 
+        symbolManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
+            iconAllowOverlap = true; textAllowOverlap = true
+        }
+        trackEndsManager = SymbolManager(mapView!!, m, style, locAnchor, null).apply {
+            iconAllowOverlap = true
+        }
+        m.addOnMapLongClickListener { latLng -> openPointSheet(screenToWgs(latLng)); true }
+
         redrawPoints()
         redrawTrack()
         applyViewingTrack()
+        Log.d("GTRACK", "layer z-order: " + style.layers.joinToString(" > ") { it.id })
         val activeTrack = session?.userId?.let(Db::activeTrack)
         val pendingCamera = pendingCameraAction
         this.pendingCameraAction = null
