@@ -8,7 +8,7 @@
         android:fillColor="#2E6B32"
         android:strokeColor="#FFFEFA"
         android:strokeWidth="2"
-        android:pathData="M12,3m-8.5,0a8.5,8.5 0 1,0 17,0a8.5,8.5 0 1,0 -17,0" />
+        android:pathData="M12,12m-8.5,0a8.5,8.5 0 1,0 17,0a8.5,8.5 0 1,0 -17,0" />
     <path
         android:fillColor="#FFFEFA"
         android:pathData="M12,7.5l4,4.5h-2.5v4.5h-3v-4.5h-2.5z" />
