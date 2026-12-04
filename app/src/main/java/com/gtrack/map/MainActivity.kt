@@ -305,6 +305,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapOsm.setOnClickListener { chooseBasemap("osm", sheet) }
         sheet.cardBasemapTdt.setOnClickListener { chooseBasemap("tdt", sheet) }
         sheet.cardBasemapTerrain.setOnClickListener { chooseBasemap("ter", sheet) }
+        sheet.cardBasemapCustom.setOnClickListener { chooseBasemap("custom", sheet) }
         val originalBottomPadding = sheet.layerSheetRoot.paddingBottom
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet.layerSheetScroll) { _, insets ->
             val navBottom = insets.getInsets(
@@ -340,7 +341,13 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     private fun chooseBasemap(next: String, sheet: SheetLayersBinding) {
-        if (next != "osm" && tdtKey().isEmpty()) {
+        if (next == "custom") {
+            if (customUrl().isEmpty()) {
+                binding.root.showGtrackMessage("请先在设置中配置自定义瓦片地址")
+                startActivity(Intent(this, SettingsActivity::class.java))
+                return
+            }
+        } else if (next != "osm" && tdtKey().isEmpty()) {
             binding.root.showGtrackMessage("请先在设置中配置天地图密钥")
             startActivity(Intent(this, SettingsActivity::class.java))
             return
@@ -357,14 +364,24 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapOsm.isSelected = selected == "osm"
         sheet.cardBasemapTdt.isSelected = selected == "tdt"
         sheet.cardBasemapTerrain.isSelected = selected == "ter"
+        sheet.cardBasemapCustom.isSelected = selected == "custom"
         sheet.markBasemapOsm.visibility = if (selected == "osm") View.VISIBLE else View.GONE
         sheet.markBasemapTdt.visibility = if (selected == "tdt") View.VISIBLE else View.GONE
         sheet.markBasemapTerrain.visibility = if (selected == "ter") View.VISIBLE else View.GONE
+        sheet.markBasemapCustom.visibility = if (selected == "custom") View.VISIBLE else View.GONE
 
         val hasTdtKey = tdtKey().isNotEmpty()
         val tdtAlpha = if (hasTdtKey) 1f else 0.48f
         sheet.cardBasemapTdt.alpha = tdtAlpha
         sheet.cardBasemapTerrain.alpha = tdtAlpha
+        val hasCustom = customUrl().isNotEmpty()
+        sheet.cardBasemapCustom.alpha = if (hasCustom) 1f else 0.48f
+        sheet.tvCustomBasemapSummary.text = if (hasCustom) {
+            val u = customUrl()
+            if (u.length > 30) u.take(30) + "…" else u
+        } else {
+            "在设置中配置 XYZ 瓦片地址后可用"
+        }
 
         sheet.switchCia.setOnCheckedChangeListener(null)
         sheet.switchCia.isChecked = ciaEnabled
@@ -396,6 +413,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (basemap == "osm") {
             m.setMaxZoomPreference(22.0)
             m.setStyle(Style.Builder().fromUri(OSM_STYLE)) { onStyle(it) }
+        } else if (basemap == "custom") {
+            m.setMaxZoomPreference(21.0)
+            m.setStyle(Style.Builder().fromJson(EMPTY_STYLE)) { style ->
+                addCustomLayers(style)
+                onStyle(style)
+            }
         } else {
             // 天地图地形瓦片在 z15 起返回同一占位图；z14 是最后有效级别。
             val maxZoom = if (basemap == "ter") 14.0 else 18.0
@@ -411,6 +434,21 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     private fun tdtKey() = prefs.getString("tdt_key", "") ?: ""
+
+    private fun customUrl() = (prefs.getString("custom_xyz", "") ?: "").trim()
+
+    private fun addCustomLayers(style: Style) {
+        val url = customUrl()
+        if (url.isEmpty()) return
+        style.addSource(RasterSource("custom_img",
+            TileSet("1.0.0", url).apply {
+                minZoom = 1f
+                maxZoom = 19f
+                attribution = "自定义影像源"
+            }, 256))
+        style.addLayer(RasterLayer("custom_img_l", "custom_img"))
+        Log.d("GTRACK", "custom raster layer installed: $url")
+    }
 
     private fun addTdtLayers(style: Style) {
         val key = tdtKey()

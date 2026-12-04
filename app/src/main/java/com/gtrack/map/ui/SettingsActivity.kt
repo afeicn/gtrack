@@ -73,6 +73,25 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("取消", null).showGtrackDialog()
         }
 
+        binding.rowCustomUrl.setOnClickListener {
+            val et = EditText(this).apply {
+                hint = "https://…/{z}/{x}/{y}.jpg"
+                setText(prefs.getString("custom_xyz", "") ?: "")
+                setSingleLine()
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            }
+            MaterialAlertDialogBuilder(this, com.gtrack.map.R.style.ThemeOverlay_Gtrack_AlertDialog)
+                .setGtrackSurface()
+                .setTitle("自定义瓦片地址")
+                .setView(et)
+                .setPositiveButton("保存") { _, _ ->
+                    prefs.edit().putString("custom_xyz", et.text.toString().trim()).apply()
+                    render()
+                    binding.root.showGtrackMessage("已保存，图层菜单可切换自定义影像")
+                }
+                .setNegativeButton("取消", null).showGtrackDialog()
+        }
+
         binding.rowExportPoints.setOnClickListener { chooseExportFormat(isPoints = true) }
         binding.rowExportTracks.setOnClickListener { chooseExportFormat(isPoints = false) }
         binding.rowDataPoints.setOnClickListener {
@@ -161,6 +180,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun render() {
         binding.valKey.text = if (key().isEmpty()) "未设置" else "已设置"
+        val cu = prefs.getString("custom_xyz", "") ?: ""
+        binding.valCustomUrl.text = if (cu.isEmpty()) "未设置" else "已设置"
         val uid = Auth.currentUser(this)?.userId
         if (uid == null) {
             binding.valDataPoints.text = ""
