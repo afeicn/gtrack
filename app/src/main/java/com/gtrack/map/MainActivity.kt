@@ -305,6 +305,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapOsm.setOnClickListener { chooseBasemap("osm", sheet) }
         sheet.cardBasemapTdt.setOnClickListener { chooseBasemap("tdt", sheet) }
         sheet.cardBasemapTerrain.setOnClickListener { chooseBasemap("ter", sheet) }
+        sheet.cardBasemapVec.setOnClickListener { chooseBasemap("vec", sheet) }
         sheet.cardBasemapCustom.setOnClickListener { chooseBasemap("custom", sheet) }
         val originalBottomPadding = sheet.layerSheetRoot.paddingBottom
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheet.layerSheetScroll) { _, insets ->
@@ -364,16 +365,19 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         sheet.cardBasemapOsm.isSelected = selected == "osm"
         sheet.cardBasemapTdt.isSelected = selected == "tdt"
         sheet.cardBasemapTerrain.isSelected = selected == "ter"
+        sheet.cardBasemapVec.isSelected = selected == "vec"
         sheet.cardBasemapCustom.isSelected = selected == "custom"
         sheet.markBasemapOsm.visibility = if (selected == "osm") View.VISIBLE else View.GONE
         sheet.markBasemapTdt.visibility = if (selected == "tdt") View.VISIBLE else View.GONE
         sheet.markBasemapTerrain.visibility = if (selected == "ter") View.VISIBLE else View.GONE
+        sheet.markBasemapVec.visibility = if (selected == "vec") View.VISIBLE else View.GONE
         sheet.markBasemapCustom.visibility = if (selected == "custom") View.VISIBLE else View.GONE
 
         val hasTdtKey = tdtKey().isNotEmpty()
         val tdtAlpha = if (hasTdtKey) 1f else 0.48f
         sheet.cardBasemapTdt.alpha = tdtAlpha
         sheet.cardBasemapTerrain.alpha = tdtAlpha
+        sheet.cardBasemapVec.alpha = tdtAlpha
         val hasCustom = customUrl().isNotEmpty()
         sheet.cardBasemapCustom.alpha = if (hasCustom) 1f else 0.48f
         sheet.tvCustomBasemapSummary.text = if (hasCustom) {
@@ -420,8 +424,11 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 onStyle(style)
             }
         } else {
-            // 天地图地形瓦片在 z15 起返回同一占位图；z14 是最后有效级别。
-            val maxZoom = if (basemap == "ter") 14.0 else 18.0
+            // 天地图地形晕渲内容到 z13；z14 起返回占位图。
+            val maxZoom = when (basemap) {
+                "ter" -> 13.0
+                else -> 18.0
+            }
             m.setMaxZoomPreference(maxZoom)
             if (m.cameraPosition.zoom > maxZoom) {
                 m.moveCamera(CameraUpdateFactory.zoomTo(maxZoom))
@@ -453,8 +460,17 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     private fun addTdtLayers(style: Style) {
         val key = tdtKey()
         if (key.isEmpty()) return
-        val baseLayer = if (basemap == "ter") "ter" else "img"
-        val baseMaxZoom = if (baseLayer == "ter") 14f else 18f
+        val baseLayer = when (basemap) {
+            "ter" -> "ter"
+            "vec" -> "vec"
+            else -> "img"
+        }
+        val annLayer = when (baseLayer) {
+            "ter" -> "cta"
+            "vec" -> "cva"
+            else -> "cia"
+        }
+        val baseMaxZoom = if (baseLayer == "ter") 13f else 18f
         style.addSource(RasterSource("tdt_$baseLayer",
             TileSet("1.0.0", tdtTileUrl(baseLayer, key)).apply {
                 minZoom = 1f
@@ -467,10 +483,10 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         addHillshadeLayer(style, aboveLayerId = baseLayerId)
 
         if (ciaEnabled) {
-            style.addSource(RasterSource("tdt_cia",
-                TileSet("1.0.0", tdtTileUrl("cia", key)).apply { minZoom = 1f; maxZoom = 18f }))
-            style.addLayer(RasterLayer("tdt_cia_l", "tdt_cia"))
-            Log.d("GTRACK", "TDT raster layer installed: cia")
+            style.addSource(RasterSource("tdt_$annLayer",
+                TileSet("1.0.0", tdtTileUrl(annLayer, key)).apply { minZoom = 1f; maxZoom = baseMaxZoom }))
+            style.addLayer(RasterLayer("tdt_${annLayer}_l", "tdt_$annLayer"))
+            Log.d("GTRACK", "TDT raster layer installed: $annLayer")
         }
     }
 
@@ -505,7 +521,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     }
 
     private fun tdtTileUrl(layer: String, key: String, z: String = "{z}", y: String = "{y}", x: String = "{x}"): String {
-        val endpointLayer = if (layer == "ter") "ter_w" else "${layer}_w"
+        val endpointLayer = "${layer}_w"
         return "https://t0.tianditu.gov.cn/$endpointLayer/wmts?SERVICE=WMTS&REQUEST=GetTile" +
             "&VERSION=1.0.0&LAYER=$layer&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
             "&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&tk=$key"
@@ -1394,7 +1410,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         mapLoadWatchdog?.let(mapFeedbackHandler::removeCallbacks)
         binding.mapStatus.visibility = View.GONE
         val watchdog = Runnable {
-            if (basemap == "tdt" || basemap == "ter") {
+            if (basemap == "tdt" || basemap == "ter" || basemap == "vec") {
                 probeTdtTiles()
             } else {
                 showMapLoadingFeedback("底图加载较慢或离线 · 点位仍会本机保存")

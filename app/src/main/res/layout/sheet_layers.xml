@@ -212,7 +212,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="地貌晕渲 · 最高缩放 z14"
+                    android:text="地貌晕渲 · 最高缩放 z13"
                     android:textColor="@color/muted"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -230,7 +230,57 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <LinearLayout
+                <LinearLayout
+            android:id="@+id/cardBasemapVec"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_layer_option"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/ripple_touch_target"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="天地图矢量"
+                    android:textColor="@color/ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="官方中文矢量 · 道路注记全 · 最高缩放 z18"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/markBasemapVec"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_radio_selected"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+<LinearLayout
             android:id="@+id/cardBasemapCustom"
             android:layout_width="match_parent"
             android:layout_height="64dp"
