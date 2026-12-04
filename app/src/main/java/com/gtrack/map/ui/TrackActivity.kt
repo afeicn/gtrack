@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
@@ -54,8 +53,12 @@ class TrackActivity : AppCompatActivity() {
     private var mapView: MapView? = null
     private var map: MapLibreMap? = null
     private var trackSource: GeoJsonSource? = null
-    private var locationManager: LocationManager? = null
-    private var locationListener: LocationListener? = null
+    private var gpsEngine: com.gtrack.map.map.GpsFirstLocationEngine? = null
+    private var engineCallback:
+        org.maplibre.android.location.engine.LocationEngineCallback<
+            org.maplibre.android.location.engine.LocationEngineResult>? = null
+    private var gnssCallback: android.location.GnssStatus.Callback? = null
+    @Volatile private var satellitesUsed = 0
     private var lastLocation: Location? = null
     private var closedSummary = false
     private var stopConfirming = false
@@ -219,6 +222,9 @@ class TrackActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun gpsEngine(): com.gtrack.map.map.GpsFirstLocationEngine =
+        gpsEngine ?: com.gtrack.map.map.GpsFirstLocationEngine(this).also { gpsEngine = it }
+
     private fun setupLocationLayer(style: Style) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) return
@@ -226,7 +232,8 @@ class TrackActivity : AppCompatActivity() {
         m.locationComponent.apply {
             activateLocationComponent(
                 LocationComponentActivationOptions.builder(this@TrackActivity, style)
-                    .useDefaultLocationEngine(true)
+                    .locationEngine(gpsEngine())
+                    .useDefaultLocationEngine(false)
                     .locationComponentOptions(
                         LocationComponentOptions.builder(this@TrackActivity)
                             .foregroundDrawable(R.drawable.puck)
@@ -449,43 +456,75 @@ class TrackActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
-        if (locationListener != null) return
+        if (engineCallback != null) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) {
             updateGpsStatus(null)
             return
         }
-        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-        val listener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                lastLocation = location
-                updateGpsStatus(location)
+        // 与定位球同一个引擎实例：线尾、状态条、绿点全部同源，不再互相错开
+        val callback = object :
+            org.maplibre.android.location.engine.LocationEngineCallback<
+                org.maplibre.android.location.engine.LocationEngineResult> {
+            override fun onSuccess(result: org.maplibre.android.location.engine.LocationEngineResult) {
+                result.lastLocation?.let { loc ->
+                    lastLocation = loc
+                    updateGpsStatus(loc)
+                }
             }
-            override fun onProviderDisabled(provider: String) = Unit
-            override fun onProviderEnabled(provider: String) = Unit
+            override fun onFailure(error: Exception) = Unit
         }
-        locationManager = manager
-        locationListener = listener
+        engineCallback = callback
         try {
-            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, listener)
-            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 500L, 0f, listener)
-            lastLocation = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                ?: manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            updateGpsStatus(lastLocation)
+            gpsEngine().requestLocationUpdates(
+                org.maplibre.android.location.engine.LocationEngineRequest
+                    .Builder(500L)
+                    .setPriority(org.maplibre.android.location.engine.LocationEngineRequest
+                        .PRIORITY_HIGH_ACCURACY)
+                    .build(),
+                callback, android.os.Looper.getMainLooper(),
+            )
+            registerGnssCount()
+            gpsEngine().getLastLocation(callback)
         } catch (_: SecurityException) {
-            locationListener = null
+            engineCallback = null
+        }
+    }
+
+    /** 参与定位的卫星数（多星座），显示在 GPS 状态条上。 */
+    private fun registerGnssCount() {
+        if (gnssCallback != null) return
+        val lm = getSystemService(LOCATION_SERVICE) as? LocationManager ?: return
+        val callback = object : android.location.GnssStatus.Callback() {
+            override fun onSatelliteStatusChanged(status: android.location.GnssStatus) {
+                var used = 0
+                for (i in 0 until status.satelliteCount) {
+                    if (status.usedInFix(i)) used++
+                }
+                satellitesUsed = used
+            }
+        }
+        gnssCallback = callback
+        try {
+            lm.registerGnssStatusCallback(callback, handler)
+        } catch (_: SecurityException) {
+            gnssCallback = null
         }
     }
 
     private fun stopLocationUpdates() {
-        val listener = locationListener ?: return
+        val callback = engineCallback ?: return
         try {
-            locationManager?.removeUpdates(listener)
+            gpsEngine?.removeLocationUpdates(callback)
         } catch (_: SecurityException) {
         }
-        locationManager = null
-        locationListener = null
+        engineCallback = null
+        gnssCallback?.let { cb ->
+            try { (getSystemService(LOCATION_SERVICE) as? LocationManager)?.unregisterGnssStatusCallback(cb) }
+            catch (_: Exception) {}
+        }
+        gnssCallback = null
     }
 
     private fun updateGpsStatus(location: Location?) {
@@ -517,7 +556,8 @@ class TrackActivity : AppCompatActivity() {
                 color = R.color.record
             }
         }
-        binding.trackGpsText.text = label
+        val satSuffix = if (satellitesUsed > 0) " · ${satellitesUsed}星" else ""
+        binding.trackGpsText.text = label + satSuffix
         binding.trackGpsText.setTextColor(ContextCompat.getColor(this, color))
         binding.trackGpsDot.setBackgroundResource(dot)
 

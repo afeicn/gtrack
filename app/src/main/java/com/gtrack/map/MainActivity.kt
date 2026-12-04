@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
@@ -17,6 +16,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.location.GnssStatus
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -46,6 +46,7 @@ import com.gtrack.map.ui.TrackDetailSheet
 import com.gtrack.map.export.CsvExporter
 import com.gtrack.map.export.GpxExporter
 import com.gtrack.map.export.KmlExporter
+import com.gtrack.map.map.GpsFirstLocationEngine
 import com.gtrack.map.ui.showGtrackDialog
 import com.gtrack.map.ui.showGtrackMessage
 import com.gtrack.map.ui.setGtrackSurface
@@ -114,7 +115,12 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     private val gpsQualityHandler = Handler(Looper.getMainLooper())
     private val mapFeedbackHandler = Handler(Looper.getMainLooper())
     private var mapLoadWatchdog: Runnable? = null
-    private var locationManager: LocationListener? = null
+    private var gpsEngine: GpsFirstLocationEngine? = null
+    private var gpsMonitorCallback:
+        org.maplibre.android.location.engine.LocationEngineCallback<
+            org.maplibre.android.location.engine.LocationEngineResult>? = null
+    private var gnssCallback: GnssStatus.Callback? = null
+    @Volatile private var satellitesUsed = 0
     private var lastGpsQualityUi: GpsQualityUi? = null
 
     private val gpsQualityRefresh = object : Runnable {
@@ -470,6 +476,27 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         }
     }
 
+    /**
+     * 插入底图栅格层。切底图重载样式时，MapLibre 会先把定位球图层加回新样式、
+     * 再回调我们加瓦片层——直接 addLayer 会把影像盖在定位球上面（绿点消失）。
+     * 因此若定位图层已存在，把栅格插到它下面。
+     */
+    private fun addBasemapLayer(style: Style, layer: RasterLayer) {
+        val anchor = style.getLayer(
+            org.maplibre.android.location.LocationComponentConstants.BEARING_LAYER)
+        if (anchor != null) style.addLayerBelow(layer, anchor.id) else style.addLayer(layer)
+    }
+
+    /** 注记层压在影像/晕渲之上、定位球之下。 */
+    private fun addAnnotationLayer(style: Style, layer: RasterLayer, baseLayerId: String) {
+        when {
+            style.getLayer("gtrack_hillshade") != null ->
+                style.addLayerAbove(layer, "gtrack_hillshade")
+            style.getLayer(baseLayerId) != null -> style.addLayerAbove(layer, baseLayerId)
+            else -> style.addLayer(layer)
+        }
+    }
+
     private fun tdtKey() = prefs.getString("tdt_key", "") ?: ""
 
     private fun customUrl() = (prefs.getString("custom_xyz", "") ?: "").trim()
@@ -483,7 +510,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 maxZoom = 19f
                 attribution = "自定义影像源"
             }, 256))
-        style.addLayer(RasterLayer("custom_img_l", "custom_img"))
+        addBasemapLayer(style, RasterLayer("custom_img_l", "custom_img"))
         Log.d("GTRACK", "custom raster layer installed: $url")
     }
 
@@ -502,7 +529,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 minZoom = 1f
                 maxZoom = srcMaxZoom
             }, 256))
-        style.addLayer(RasterLayer("${id}_l", id))
+        addBasemapLayer(style, RasterLayer("${id}_l", id))
         Log.d("GTRACK", "XYZ raster layer installed: $basemap")
 
         addHillshadeLayer(style, aboveLayerId = "${id}_l")
@@ -514,7 +541,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                     minZoom = 1f
                     maxZoom = 18f
                 }, 256))
-            style.addLayer(RasterLayer("amap_annot_l", "amap_annot"))
+            addAnnotationLayer(style, RasterLayer("amap_annot_l", "amap_annot"), "${id}_l")
             Log.d("GTRACK", "amap annotation layer installed")
         }
     }
@@ -539,7 +566,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
                 maxZoom = baseMaxZoom
             }))
         val baseLayerId = "tdt_${baseLayer}_l"
-        style.addLayer(RasterLayer(baseLayerId, "tdt_$baseLayer"))
+        addBasemapLayer(style, RasterLayer(baseLayerId, "tdt_$baseLayer"))
         Log.d("GTRACK", "TDT raster layer installed: $baseLayer")
 
         addHillshadeLayer(style, aboveLayerId = baseLayerId)
@@ -547,7 +574,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         if (ciaEnabled) {
             style.addSource(RasterSource("tdt_$annLayer",
                 TileSet("1.0.0", tdtTileUrl(annLayer, key)).apply { minZoom = 1f; maxZoom = baseMaxZoom }))
-            style.addLayer(RasterLayer("tdt_${annLayer}_l", "tdt_$annLayer"))
+            addAnnotationLayer(style, RasterLayer("tdt_${annLayer}_l", "tdt_$annLayer"), baseLayerId)
             Log.d("GTRACK", "TDT raster layer installed: $annLayer")
         }
     }
@@ -1488,7 +1515,9 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
             binding.gpsMini.setBackgroundResource(ui.background)
         }
         binding.gpsMiniAcc.text = freshAccuracy?.let { "±%.0f m".format(it) } ?: "±— m"
-        binding.gpsPillText.text = freshAccuracy?.let { "GPS ±%.0f m".format(it) } ?: "GPS 搜星中"
+        val satSuffix = if (satellitesUsed > 0) " · ${satellitesUsed}星" else ""
+        binding.gpsPillText.text = freshAccuracy?.let { "GPS ±%.0f m$satSuffix".format(it) }
+            ?: if (satellitesUsed > 0) "GPS 搜星中 · ${satellitesUsed}星" else "GPS 搜星中"
     }
 
     /** 包装系统定位引擎：高德底图（GCJ-02）下把 GPS 坐标在源头纠偏，puck 与路网对齐。 */
@@ -1548,10 +1577,7 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         m.locationComponent.apply {
             activateLocationComponent(
                 LocationComponentActivationOptions.builder(this@MainActivity, style)
-                    .locationEngine(GcjLocationEngine(
-                        org.maplibre.android.location.engine.LocationEngineDefault
-                            .getDefaultLocationEngine(this@MainActivity),
-                    ))
+                    .locationEngine(GcjLocationEngine(gpsEngine()))
                     .useDefaultLocationEngine(false)
                     .locationComponentOptions(
                         LocationComponentOptions.builder(this@MainActivity)
@@ -1570,30 +1596,63 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
     private fun lastKnownLatLng(): LatLng? =
         lastKnown?.let { mapLatLng(it.latitude, it.longitude) }
 
+    private fun gpsEngine(): GpsFirstLocationEngine =
+        gpsEngine ?: GpsFirstLocationEngine(this).also { gpsEngine = it }
+
     @SuppressLint("MissingPermission")
     private fun startGpsMonitor() {
-        if (locationManager != null) return
+        if (gpsMonitorCallback != null) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) return
-        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-        val listener = object : LocationListener {
-            override fun onLocationChanged(loc: Location) {
-                lastKnown = loc
-                updateGpsQuality(loc)
+        val callback = object :
+            org.maplibre.android.location.engine.LocationEngineCallback<
+                org.maplibre.android.location.engine.LocationEngineResult> {
+            override fun onSuccess(result: org.maplibre.android.location.engine.LocationEngineResult) {
+                result.lastLocation?.let { loc ->
+                    lastKnown = loc
+                    updateGpsQuality(loc)
+                }
             }
-            override fun onProviderDisabled(provider: String) {}
-            override fun onProviderEnabled(provider: String) {}
-            @Deprecated("deprecated in API 29")
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+            override fun onFailure(error: Exception) {
+                Log.d("GTRACK", "gps monitor engine failure: ${error.message}")
+            }
         }
-        locationManager = listener
+        gpsMonitorCallback = callback
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener)
-            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1000L, 0f, listener)
-            lastKnown = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            updateGpsQuality(lastKnown)
-        } catch (_: SecurityException) {}
+            gpsEngine().requestLocationUpdates(
+                org.maplibre.android.location.engine.LocationEngineRequest
+                    .Builder(1_000L)
+                    .setPriority(org.maplibre.android.location.engine.LocationEngineRequest
+                        .PRIORITY_HIGH_ACCURACY)
+                    .build(),
+                callback, android.os.Looper.getMainLooper(),
+            )
+            registerGnssCount()
+        } catch (_: SecurityException) {
+            gpsMonitorCallback = null
+        }
+    }
+
+    /** 参与定位的卫星数（GPS+北斗+…多星座），让野外用户直观看到信号质量。 */
+    private fun registerGnssCount() {
+        if (gnssCallback != null) return
+        val lm = getSystemService(LOCATION_SERVICE) as? LocationManager ?: return
+        val callback = object : GnssStatus.Callback() {
+            override fun onSatelliteStatusChanged(status: GnssStatus) {
+                var used = 0
+                for (i in 0 until status.satelliteCount) {
+                    if (status.usedInFix(i)) used++
+                }
+                satellitesUsed = used
+                updateGpsQuality(lastKnown)
+            }
+        }
+        gnssCallback = callback
+        try {
+            lm.registerGnssStatusCallback(callback, Handler(Looper.getMainLooper()))
+        } catch (_: SecurityException) {
+            gnssCallback = null
+        }
     }
 
     private fun startMapLoadingFeedbackWatchdog() {
@@ -1707,10 +1766,15 @@ class MainActivity : AppCompatActivity(), PointSheetFragment.OnSave,
         poll.removeCallbacksAndMessages(null)
         gpsQualityHandler.removeCallbacksAndMessages(null)
         mapFeedbackHandler.removeCallbacksAndMessages(null)
-        (locationManager as? LocationListener)?.let { l ->
-            try { (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(l) }
+        gpsMonitorCallback?.let { cb ->
+            try { gpsEngine?.removeLocationUpdates(cb) } catch (_: Exception) {}
+        }
+        gpsMonitorCallback = null
+        gnssCallback?.let { cb ->
+            try { (getSystemService(LOCATION_SERVICE) as? LocationManager)?.unregisterGnssStatusCallback(cb) }
             catch (_: Exception) {}
         }
+        gnssCallback = null
         super.onDestroy(); mapView?.onDestroy()
     }
     override fun onSaveInstanceState(outState: Bundle) {

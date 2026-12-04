@@ -8,3 +8,4 @@ local.properties
 re-analysis/*.apk
 re-analysis/apk_x/
 re-analysis/node_modules/
+.kotlin/
