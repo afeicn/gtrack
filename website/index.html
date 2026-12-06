@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gtrack · 外业打点与轨迹记录 — 数据落在你自己的手机里</title>
+<meta name="description" content="Gtrack 是一款 Android 外业记录工具：中文打点簿、GPS 轨迹记录、多源影像底图、CSV/GPX/KML 导出。点位与轨迹本机存储，不向 Gtrack 服务器上传。">
+<meta property="og:title" content="Gtrack · 外业再绕，数据认路">
+<meta property="og:description" content="打点、轨迹、影像、导出——全部先落在你自己的手机里。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0C1510">
+<script>document.documentElement.classList.add('js')</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230C1510'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%234B8036' stroke-width='3' stroke-dasharray='16 8'/%3E%3Cpath d='M32 15a17 17 0 1 0 17 17h-9' fill='none' stroke='%23FF7300' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0C1510; --bg2:#101C15; --panel:#14231B; --panel2:#182A20;
+  --line:rgba(122,168,110,.16); --line2:rgba(122,168,110,.28);
+  --ink:#F2F7F0; --ink-soft:#C4D3C2; --muted:#93A896;
+  --green:#7FBF55; --green-deep:#4B8036; --green-dim:#2E6B32;
+  --orange:#FF7300; --orange-soft:#FF8A2B;
+  --pin:#D25538;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(255,115,0,.35)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:16px;top:12px;z-index:99;background:var(--orange);color:#141008;padding:8px 14px;border-radius:var(--r-sm)}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-offset:2px;border-radius:4px}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;background:rgba(12,21,16,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.5px}
+.brand svg{width:30px;height:30px;flex:none}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:14.5px;color:var(--ink-soft)}
+.nav-links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#171006;font-weight:700;border:none;border-radius:999px;padding:10px 20px;font-size:15px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,115,0,.35)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{border-color:var(--green);box-shadow:none}
+.nav-in .btn{padding:8px 16px;font-size:14px}
+
+/* ---------- hero ---------- */
+header.hero{position:relative;overflow:hidden;padding:84px 0 64px}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);border:1px solid var(--line2);border-radius:999px;padding:6px 14px;margin-bottom:22px}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange)}
+h1{font-size:clamp(34px,5.2vw,56px);line-height:1.18;font-weight:800;letter-spacing:-.5px}
+h1 .g{color:var(--orange)}
+.hero-sub{margin-top:18px;font-size:17px;color:var(--ink-soft);max-width:34em}
+.hero-cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.hero-meta{margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.hero-meta b{color:var(--ink-soft);font-weight:500}
+.hero-art{position:relative}
+.hero-art svg{width:100%;height:auto;max-width:440px;margin:0 auto;display:block}
+.ticker{margin-top:14px;text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--muted);letter-spacing:.4px}
+.ticker b{color:var(--green);font-weight:500}
+.ticker .demo{color:var(--orange);opacity:.8}
+
+/* maze + G signature animation */
+.maze-arc{fill:none;stroke:var(--green-deep);stroke-width:5;stroke-linecap:round;opacity:0;animation:fadein .8s ease forwards}
+.g-path{fill:none;stroke:var(--orange);stroke-width:15;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;animation:draw .9s .9s ease forwards}
+.g-glow{animation:glow 3.2s 2s ease-in-out infinite}
+.track-path{fill:none;stroke:var(--orange);stroke-width:3;stroke-dasharray:6 7;opacity:0;animation:fadein .8s 1.5s ease forwards, march 2.6s 2.3s linear infinite}
+.track-pin{opacity:0;animation:pop .45s 3.6s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{to{opacity:1}}
+@keyframes march{to{stroke-dashoffset:-13}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,115,0,.25))}50%{filter:drop-shadow(0 0 14px rgba(255,115,0,.75))}}
+@keyframes pop{0%{opacity:0;transform:translateY(-8px)}70%{transform:translateY(2px)}100%{opacity:1;transform:none}}
+
+/* ---------- trust strip ---------- */
+.trust{border-block:1px solid var(--line);background:var(--bg2)}
+.trust-in{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:20px 0}
+.trust-in div{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-soft);justify-content:center}
+.trust-in svg{width:18px;height:18px;color:var(--green);flex:none}
+
+/* ---------- sections ---------- */
+section{padding:88px 0;scroll-margin-top:76px}
+.sec-head{max-width:46em;margin-bottom:44px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:2.5px;color:var(--orange);text-transform:uppercase;margin-bottom:12px}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;letter-spacing:-.3px}
+.sec-sub{margin-top:12px;color:var(--ink-soft);font-size:16px}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:26px;transition:border-color .2s ease,transform .2s ease}
+.card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.card h3{font-size:18px;font-weight:700;margin:14px 0 8px}
+.card p{font-size:14.5px;color:var(--ink-soft)}
+.card .ic{width:40px;height:40px;border-radius:10px;background:rgba(127,191,85,.12);display:flex;align-items:center;justify-content:center}
+.card .ic svg{width:21px;height:21px;color:var(--green)}
+.card.hot .ic{background:rgba(255,115,0,.14)}
+.card.hot .ic svg{color:var(--orange)}
+.span2{grid-column:span 2}.span3{grid-column:span 3}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--orange);border:1px solid rgba(255,115,0,.4);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:2px}
+
+/* basemap table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.6px;font-weight:500;background:var(--bg2)}
+tr:last-child td{border-bottom:none}
+td b{font-weight:600}
+td .sub{display:block;font-size:12.5px;color:var(--muted)}
+.note{margin-top:18px;border:1px dashed var(--line2);border-radius:var(--r-md);padding:16px 20px;font-size:13.5px;color:var(--ink-soft);display:flex;gap:12px}
+.note svg{width:20px;height:20px;color:var(--orange);flex:none;margin-top:2px}
+
+/* export flow */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:stretch;margin-bottom:26px}
+.flow .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:18px;text-align:center}
+.flow .step b{display:block;font-size:15.5px;margin-bottom:4px}
+.flow .step span{font-size:13px;color:var(--muted)}
+.flow .arr{align-self:center;color:var(--orange);font-family:var(--mono)}
+.formats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.fmt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:20px}
+.fmt code{font-family:var(--mono);font-size:13px;color:var(--orange);background:rgba(255,115,0,.1);border-radius:6px;padding:2px 8px}
+.fmt p{margin-top:10px;font-size:13.5px;color:var(--ink-soft)}
+
+/* privacy */
+.privacy{background:var(--bg2);border-block:1px solid var(--line)}
+.plist{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plist .card{display:flex;gap:14px;align-items:flex-start}
+.plist svg{width:22px;height:22px;color:var(--green);flex:none;margin-top:3px}
+.plist b{font-size:15.5px}
+.plist p{font-size:13.5px;color:var(--ink-soft);margin-top:4px}
+
+/* download */
+.dl{display:grid;grid-template-columns:1.2fr .8fr;gap:20px}
+.dl-main{background:linear-gradient(135deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:var(--r-lg);padding:34px}
+.dl-main h3{font-size:24px;font-weight:800}
+.dl-facts{margin:20px 0;font-family:var(--mono);font-size:13px;color:var(--ink-soft);display:grid;gap:8px}
+.dl-facts b{color:var(--muted);font-weight:400;display:inline-block;width:110px}
+.dl-facts .hash{word-break:break-all}
+.dl-side{display:grid;gap:16px;align-content:start}
+.dl-side .card p{font-size:13.5px}
+.dl-side .card b{font-size:15px}
+
+/* faq */
+.faq details{border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);margin-bottom:12px;overflow:hidden}
+.faq summary{cursor:pointer;padding:18px 22px;font-weight:600;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--orange);font-family:var(--mono);font-size:18px}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 22px 18px;color:var(--ink-soft);font-size:14.5px}
+
+/* roadmap */
+.road{display:flex;flex-wrap:wrap;gap:10px}
+.road span{font-size:13.5px;color:var(--ink-soft);border:1px dashed var(--line2);border-radius:999px;padding:7px 16px}
+
+/* footer */
+footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36px;font-size:13px;color:var(--muted)}
+.foot-grid{display:flex;gap:40px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.foot-brand{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-weight:700}
+.foot-brand svg{width:26px;height:26px}
+.foot-links{display:flex;gap:18px}
+.foot-links a:hover{color:var(--ink-soft)}
+.disclaimer{margin-top:26px;display:grid;gap:8px;max-width:64em}
+.disclaimer p{font-size:12.5px;line-height:1.7}
+.copy{margin-top:22px;font-family:var(--mono);font-size:12px}
+
+/* reveal (JS-gated: no-JS shows everything) */
+.js .rv{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease}
+.js .rv.in{opacity:1;transform:none}
+
+/* responsive */
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .hero-art{order:-1;max-width:360px;margin:0 auto}
+  .trust-in{grid-template-columns:repeat(2,1fr);gap:14px}
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .span2,.span3{grid-column:span 1}
+  .dl{grid-template-columns:1fr}
+  .formats{grid-template-columns:repeat(2,1fr)}
+  .plist{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .flow .arr{transform:rotate(90deg)}
+}
+@media (max-width:600px){
+  header.hero{padding:44px 0 44px}
+  .hero-art{order:0;max-width:280px}
+  .nav-links{display:flex;margin-left:16px;gap:14px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;font-size:13px}
+  .nav-links::-webkit-scrollbar{display:none}
+  section{padding:64px 0}
+  .bento{grid-template-columns:1fr}
+  .formats{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .g-path{stroke-dashoffset:0}
+  .maze-arc,.track-path,.track-pin{opacity:1}
+  .js .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<nav aria-label="主导航">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html" aria-label="Gtrack 首页">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="18 9"/>
+        <circle cx="32" cy="32" r="22" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="14 10"/>
+        <path d="M32 15a17 17 0 1 0 17 17h-9" fill="none" stroke="#FF7300" stroke-width="8.5" stroke-linecap="round"/>
+      </svg>
+      Gtrack
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#basemaps">底图</a>
+      <a href="#data">数据</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <a class="btn" href="#download">下载 APK</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge"><span class="dot" aria-hidden="true"></span>预览版 v0.7.11 · Android 8.0+</span>
+      <h1>外业再绕，<br>数据认路<span class="g">。</span></h1>
+      <p class="hero-sub">打点、轨迹、影像底图、一键导出——全部先落在你自己的手机里。<br>Gtrack 就像迷宫里那个橙色的 <span class="g" style="font-weight:800">G</span>：野外再复杂，回到内业是一条直线。</p>
+      <div class="hero-cta">
+        <a class="btn" href="#download">下载 APK</a>
+        <a class="btn ghost" href="#features">先看功能</a>
+      </div>
+      <p class="hero-meta"><b>本机存储</b> · 不向 Gtrack 服务器上传 · CSV / GPX / KML 开放格式 · 全中文界面</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 440 400">
+        <!-- maze rings: dashed texture, staggered fade-in -->
+        <circle class="maze-arc" cx="220" cy="185" r="150" stroke-dasharray="120 74" transform="rotate(-90 220 185)"/>
+        <circle class="maze-arc" style="animation-delay:.15s" cx="220" cy="185" r="118" stroke-dasharray="100 66" transform="rotate(-40 220 185)"/>
+        <circle class="maze-arc" style="animation-delay:.3s" cx="220" cy="185" r="86" stroke-dasharray="90 58" transform="rotate(20 220 185)"/>
+        <circle class="maze-arc" style="animation-delay:.45s" cx="220" cy="185" r="54" stroke-dasharray="70 48" transform="rotate(150 220 185)"/>
+        <!-- orange G: draws itself, then breathes -->
+        <g class="g-glow">
+          <path class="g-path" pathLength="100" d="M220 148a37 37 0 1 0 37 37h-19"/>
+        </g>
+        <!-- track line entering the maze, pin drops at its end -->
+        <path class="track-path" d="M18 385 C 90 360, 60 300, 140 290 S 260 330, 300 285 S 330 240, 300 210"/>
+        <g transform="translate(300 210)"><g class="track-pin">
+          <path d="M0 6 C -10 -6, -10 -20, 0 -20 C 10 -20, 10 -6, 0 6 Z" fill="#D25538" stroke="#FFFEFA" stroke-width="2"/>
+          <circle cx="0" cy="-13" r="3.4" fill="#FFFEFA"/>
+        </g></g>
+      </svg>
+      <p class="ticker" id="ticker" aria-hidden="true"><span class="demo">示意</span> · N 28.70966° E 116.01603° · <b>±5 m</b> · 19 星</p>
+    </div>
+  </div>
+</header>
+
+<div class="trust">
+  <div class="wrap trust-in">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 4v5c0 4.4-3 8.3-7 9-4-.7-7-4.6-7-9V7l7-4z"/></svg>数据本机存储</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16l6-6 4 4 6-8M16 6h4v4"/></svg>GPS 轨迹逐点入库</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m0 8v3a2 2 0 002 2h3m8 0h3a2 2 0 002-2v-3m0-8V5a2 2 0 00-2-2h-3"/></svg>开放格式导出</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>全中文界面与注记</div>
+  </div>
+</div>
+
+<main id="main">
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">核心功能</p>
+      <h2>为野外而生的采集闭环</h2>
+      <p class="sec-sub">从进门的一枚针，到收工的一条线，再到内业能直接用的文件——每一步都算数。</p>
+    </div>
+    <div class="bento">
+      <div class="card span3 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21c-4-5-7-8.5-7-12a7 7 0 1114 0c0 3.5-3 7-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
+        <h3>中文打点簿</h3>
+        <p>地图长按即打点，标题备注全中文；红色针 + 标题文字直接渲染成位图挂在针下——弱网、自建瓦片环境下中文也必显示。点位可编辑、定位、删除，附时间戳。</p>
+      </div>
+      <div class="card span3 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17c3-6 5 2 8-4s4 2 8-6"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><path d="M19 7l2-2"/></svg></div>
+        <h3>轨迹记录</h3>
+        <p>前台服务 2Hz 采样，2m 最小距离过滤 + 30m/s 跳点门防野点；开始/停止都要滑动确认，防误触。常驻通知显示实时里程，进程被杀的未闭合轨迹自动收尾。</p>
+      </div>
+      <div class="card span2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></div>
+        <h3>8 种底图一键切换</h3>
+        <p>深色矢量、天地图影像/地形/矢量、私有影像，以及多家内置影像源，选择自动记住。</p>
+      </div>
+      <div class="card span2 hot rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg></div>
+        <h3>坐标系纪律</h3>
+        <p>数据库统一存 WGS84；GCJ-02（俗称火星坐标）底图下渲染层自动纠偏，定位球也在源头纠偏——设计上避免图上漂移。</p>
+      </div>
+      <div class="card span2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg></div>
+        <h3>导出与互操作</h3>
+        <p>CSV（Excel 直开）、GPX 1.1、KML 2.2、地图截图 PNG；系统分享或存本地，内业软件可直接使用。</p>
+      </div>
+      <div class="card span2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg></div>
+        <h3>我的数据</h3>
+        <p>按天分组、自动挂地名标签（需天地图密钥），关键词搜索与时间筛选；轨迹列表带形状缩略图，一眼认出走过哪。</p>
+      </div>
+      <div class="card span2 hot rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+        <h3>私有影像 · 企业瓦片<span class="tag">高级</span></h3>
+        <p>接入你自己的 XYZ 瓦片服务，支持局域网部署——0.3m 级高清影像已端到端实测。影像与采集数据均可只走内网。</p>
+      </div>
+      <div class="card span2 rv">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-5"/></svg></div>
+        <h3>轨迹精度门槛与卫星监视</h3>
+        <p>可设「差于 20/50/100 米的轨迹点不入库」；实时显示参与定位的卫星数与精度档位，采集时机心里有数。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="basemaps" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">底图体系</p>
+      <h2>八种底图，一张纪律</h2>
+      <p class="sec-sub">图源可以多样，坐标只有一个：所有数据始终以 WGS84 存储，GCJ-02 底图下自动纠偏。</p>
+    </div>
+    <div class="tablewrap rv">
+      <table>
+        <caption class="skip">底图一览</caption>
+        <thead><tr><th>底图</th><th>说明</th><th>接入方式</th></tr></thead>
+        <tbody>
+          <tr><td><b>深色矢量</b><span class="sub">默认底图</span></td><td>OSM 风格路网与地名，含地形晕渲</td><td>公共图源</td></tr>
+          <tr><td><b>天地图影像 / 地形 / 矢量</b></td><td>官方 WGS84 瓦片，中文注记随底图自动匹配</td><td>自有密钥<span class="sub">天地图官网免费申请</span></td></tr>
+          <tr><td><b>私有影像 · 企业瓦片</b></td><td>任意 XYZ 瓦片地址，含局域网 http</td><td>你的服务<span class="sub">高级功能 · 企业部署</span></td></tr>
+          <tr><td><b>高德影像</b></td><td>GCJ-02 图源，App 全链路自动纠偏，可叠加路网注记</td><td>内置图源<span class="sub">使用前请确认服务商授权条款</span></td></tr>
+          <tr><td><b>Google / ArcGIS 影像</b></td><td>全球影像源</td><td>内置图源<span class="sub">仅限可正常访问该服务的网络环境</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note rv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>第三方底图与注记服务由各版权方提供，是否具备相应授权由使用者自行确认并遵守对应服务条款；使用天地图等官方底图时，请按服务商要求展示其审图号与署名。正式或合规敏感场景，建议配置自有<b>天地图</b>官方密钥或使用<b>私有影像</b>渠道。</span>
+    </div>
+  </div>
+</section>
+
+<section id="data" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">数据与互操作</p>
+      <h2>外业采集 → 内业软件，一条直线</h2>
+    </div>
+    <div class="flow rv">
+      <div class="step"><b>野外</b><span>打点 · 轨迹 · 截图</span></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="step"><b>一键导出</b><span>按天分组 / 单条 / 全量</span></div>
+      <div class="arr" aria-hidden="true">→</div>
+      <div class="step"><b>内业软件</b><span>ArcGIS · QGIS · Google Earth 可直接使用</span></div>
+    </div>
+    <div class="formats">
+      <div class="fmt rv"><code>CSV</code><p>UTF-8 带 BOM，Excel 直开不乱码；含时间字段。</p></div>
+      <div class="fmt rv"><code>GPX 1.1</code><p>标准航点/轨迹，自定义扩展携带轨迹点精度值。</p></div>
+      <div class="fmt rv"><code>KML 2.2</code><p>点位与轨迹线，可直接导入主流桌面 GIS。</p></div>
+      <div class="fmt rv"><code>PNG</code><p>当前地图快照，带水印条与中心坐标。</p></div>
+    </div>
+    <div class="note rv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>当前版本为<b>单向导出</b>，暂不支持导入外部数据（KML/GPX/SHP 导入在规划中，不承诺时间）。</span>
+    </div>
+  </div>
+</section>
+
+<section class="privacy">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">数据都在你手里</p>
+      <h2>你的位置，只在你手里</h2>
+    </div>
+    <div class="plist">
+      <div class="card rv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+        <div><b>本机 SQLite 落库</b><p>点位、轨迹、备注全部存手机本地；不向 Gtrack 的任何服务器上传业务数据。</p></div>
+      </div>
+      <div class="card rv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v6m0 0l-3-3m3 3l3-3M5 15a7 7 0 1014 0"/></svg>
+        <div><b>联网行为可查</b><p>仅限底图/注记/地形瓦片加载（含内置图源），以及你配置密钥后的天地图搜索与地名标签。点位与轨迹数据本身不出手机。</p></div>
+      </div>
+      <div class="card rv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 19a6 6 0 0112 0m-2 0a6 6 0 0110 0"/></svg>
+        <div><b>本机多账号隔离</b><p>同一台手机多人共用时，数据按账号隔离；退出登录本机数据保留。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">下载</p>
+      <h2>装上一台手机，明天就能出外业</h2>
+    </div>
+    <div class="dl">
+      <div class="dl-main rv">
+        <h3>Gtrack v0.7.11 <span style="font-size:14px;color:var(--muted);font-weight:400">预览版</span></h3>
+        <div class="dl-facts">
+          <span><b>系统要求</b>Android 8.0 及以上（arm64 / arm32 / x86_64）</span>
+          <span><b>安装包</b>APK · 约 54 MB</span>
+          <span><b>权限</b>定位、网络、通知；写存储仅限 Android 9 及以下</span>
+          <span><b>SHA-256</b><span class="hash">010c9511fb0aa8ef4018e1f8006433e5048e6b2b8717351ab34a4c60f4d00db4</span></span>
+        </div>
+        <a class="btn" href="download/gtrack-v0.7.11.apk" download>下载 APK</a>
+        <p style="margin-top:14px;font-size:13px;color:var(--muted)">校验文件：<a href="download/gtrack-v0.7.11.apk.sha256" style="color:var(--ink-soft);text-decoration:underline">gtrack-v0.7.11.apk.sha256</a> · 下载后可用 <span style="font-family:var(--mono)">sha256sum</span> 比对完整性。</p>
+      </div>
+      <div class="dl-side">
+        <div class="card rv"><b>预览版说明</b><p>当前为预览版（0.x），按「现状」提供，不承诺服务等级；重要数据请定期导出备份。详见<a href="terms.html" style="color:var(--ink-soft);text-decoration:underline">用户协议</a>与<a href="privacy.html" style="color:var(--ink-soft);text-decoration:underline">隐私政策</a>。</p></div>
+        <div class="card rv"><b>安装提示</b><p>安装包未上架应用商店，Android 会提示「未知来源应用」；预览包为开发构建（调试签名），正式发布后将更换签名。安装包为全架构（arm64 / arm32 / x86_64）。下载前请核对版本号与校验值。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="kicker">常见问题</p>
+      <h2>出发之前，先说清楚</h2>
+    </div>
+    <div class="faq rv">
+      <details>
+        <summary>定位精度能保证吗？</summary>
+        <p>不能。定位精度取决于手机芯片、天空条件与遮挡环境，App 会如实显示每个轨迹点的精度值（米），并提供「轨迹精度门槛」过滤差于阈值的点。请勿将点位用于测绘、导航或任何对精度有法定要求的用途。</p>
+      </details>
+      <details>
+        <summary>没有网络能用吗？</summary>
+        <p>数据侧完全离线优先：底图加载失败时打点照常保存，轨迹逐点入库不受影响。底图本身目前需要网络或局域网瓦片服务（私有影像渠道）；离线瓦片包在规划中。</p>
+      </details>
+      <details>
+        <summary>能把 KML/GPX 导进来吗？</summary>
+        <p>当前版本只出不进：支持导出 CSV/GPX/KML/PNG，暂不支持导入外部数据。</p>
+      </details>
+      <details>
+        <summary>我的点位和轨迹会上传吗？</summary>
+        <p>不会向 Gtrack 的服务器上传。当前版本没有云端同步，所有数据只存在手机本机数据库；导出动作完全由你触发。底图瓦片、搜索与地名标签会按你所选的图源向对应地图服务发出请求，详见<a href="privacy.html" style="color:var(--ink-soft);text-decoration:underline">隐私政策</a>。</p>
+      </details>
+      <details>
+        <summary>底图从哪里来？</summary>
+        <p>默认深色矢量来自 OpenStreetMap 社区瓦片体系（OpenFreeMap 公共托管）；推荐在设置中配置你自行申请的天地图官方密钥作为主力中文底图；企业场景可用私有影像渠道接入自有瓦片。内置的第三方影像源请在了解对应服务商条款后自行启用。</p>
+      </details>
+      <details>
+        <summary>收费吗？</summary>
+        <p>预览版免费使用。「私有影像 · 企业瓦片」标记为高级功能；企业私有化部署在规划中。</p>
+      </details>
+    </div>
+    <div class="sec-head rv" style="margin:44px 0 16px">
+      <h2 style="font-size:22px">规划中的方向</h2>
+      <p class="sec-sub" style="font-size:14px">以下方向正在计划中，尚未实现，不承诺交付时间：</p>
+    </div>
+    <div class="road rv">
+      <span>离线瓦片包</span><span>线 / 面对象与属性字段</span><span>拍照附件（坐标水印）</span><span>项目化组织</span><span>云端同步（公共版 + 私有化）</span><span>数据导入</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="18 9"/>
+          <path d="M32 15a17 17 0 1 0 17 17h-9" fill="none" stroke="#FF7300" stroke-width="8.5" stroke-linecap="round"/>
+        </svg>
+        Gtrack · 外业采集
+      </div>
+      <div class="foot-links">
+        <a href="privacy.html">隐私政策</a>
+        <a href="terms.html">用户协议</a>
+      </div>
+      <div style="font-family:var(--mono);font-size:12px">迷宫再绕，出口是直的。</div>
+    </div>
+    <div class="disclaimer">
+      <p>· Gtrack 是个人外业记录辅助工具。Gtrack 及其开发者不具备测绘资质，软件不面向《中华人民共和国测绘法》意义上的测绘活动提供；应用生成的点位、轨迹与截图<b style="color:var(--ink-soft)">不属于测绘成果</b>，不能作为导航、界址、权属或任何法律用途的依据。正式测绘活动请委托具备资质的单位并使用具有法律效力的地图数据。</p>
+      <p>· 第三方底图、注记与搜索服务由各自服务商提供，使用须遵守相应服务条款与适用法律法规；因使用第三方地图服务产生的可用性、准确性或合规问题，由对应服务商条款约束。</p>
+      <p>· 定位精度受设备与环境影响，应用展示的精度值来自系统定位服务，不构成任何精度承诺。</p>
+      <p>· 底图与数据署名：深色矢量 © OpenStreetMap contributors · OpenFreeMap；山体阴影 © Open Elevation / Mapzen；各影像源版权归其提供方，使用以对应服务商条款为准。</p>
+    </div>
+    <p class="copy">© 2026 Pomootech · Gtrack · 迷宫再绕，出口是直的。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rvs = document.querySelectorAll('.rv');
+  if (reduce || !('IntersectionObserver' in window)) {
+    rvs.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:.12});
+    rvs.forEach(function(el){ io.observe(el); });
+  }
+  var t = document.getElementById('ticker');
+  var samples = [
+    ['28.70966','116.01603','5','19'],
+    ['30.25481','120.16342','8','16'],
+    ['24.47862','118.08942','4','21'],
+    ['39.90872','116.39742','6','18'],
+    ['25.03918','102.71831','7','17']
+  ];
+  if (t && !reduce) {
+    var i = 0;
+    setInterval(function(){
+      if (document.visibilityState !== 'visible') return;
+      i = (i+1) % samples.length;
+      var s = samples[i];
+      t.innerHTML = '<span class="demo">示意</span> · N ' + s[0] + '° E ' + s[1] + '° · <b>±' + s[2] + ' m</b> · ' + s[3] + ' 星';
+    }, 2600);
+  }
+})();
+</script>
+</body>
+</html>

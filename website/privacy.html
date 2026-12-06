@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>隐私政策 · Gtrack</title>
+<meta name="robots" content="index,follow">
+<style>
+:root{--bg:#0C1510;--panel:#14231B;--line:rgba(122,168,110,.16);--ink:#F2F7F0;--ink-soft:#C4D3C2;--muted:#93A896;--green:#7FBF55;--orange:#FF7300;
+--sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.75;font-size:15.5px}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px}
+nav{border-bottom:1px solid var(--line);padding:18px 0}
+nav .wrap{display:flex;align-items:center;gap:10px}
+nav a{color:var(--ink-soft);text-decoration:none;font-size:14px}
+nav a:hover{color:var(--ink)}
+nav .sp{margin-left:auto}
+h1{font-size:28px;margin:40px 0 6px}
+.upd{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-bottom:32px}
+h2{font-size:18px;margin:34px 0 10px;color:var(--ink)}
+p,li{color:var(--ink-soft)}
+ul{padding-left:22px;margin:8px 0}
+li{margin:6px 0}
+b{color:var(--ink)}
+.hl{color:var(--orange)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{padding:10px 12px;border:1px solid var(--line);text-align:left}
+th{background:var(--panel);font-size:13px;color:var(--muted);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+footer{border-top:1px solid var(--line);margin-top:56px;padding:26px 0;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a href="index.html">← 返回 Gtrack 官网</a><a class="sp" href="terms.html">用户协议</a></div></nav>
+<div class="wrap">
+<h1>隐私政策</h1>
+<p class="upd">最近更新：2026-12-06 · 适用版本：Gtrack v0.7.x（预览版）</p>
+
+<p>Gtrack 是一款以<b>本机存储</b>为核心的外业记录工具。本政策说明它处理哪些数据、数据去了哪里、以及你如何控制它们。核心结论只有一句：<span class="hl">你的点位与轨迹不会上传到 Gtrack 的任何服务器</span>；应用运行中发出的网络请求，只流向<b>你自己配置的地图服务</b>。</p>
+
+<h2>一、我们处理哪些数据</h2>
+<ul>
+<li><b>定位数据</b>：应用调用系统定位（GNSS 卫星定位为主），用于在地图上显示你的位置、记录打点与轨迹。每个<b>轨迹点</b>会记录其精度值，供你复核数据质量；卫星数仅在界面上实时显示，不做存储。</li>
+<li><b>你录入的内容</b>：点位标题、备注、轨迹名称等，全部写入<b>手机本机 SQLite 数据库</b>。</li>
+<li><b>本机账号</b>：注册用户名与口令散列（SHA-256 + 随机盐），仅存本机，用于在同一台手机上隔离多个使用者的数据。当前版本没有云端账号。</li>
+<li>我们不收集通讯录、相册、通话记录、设备标识符；应用内<b>无广告、无统计埋点、无第三方 SDK</b>。</li>
+</ul>
+
+<h2>二、数据存在哪里</h2>
+<p>全部数据（点位、轨迹、账号、设置）只存储在你手机的本地应用私有目录中。当前版本<b>没有云端同步功能</b>，不会向 Gtrack 或 Pomootech 的服务器上传任何业务数据。卸载应用会删除本机数据（请先导出备份）。</p>
+
+<h2>三、哪些操作会产生网络请求，发给谁</h2>
+<table>
+<tr><th>操作</th><th>接收方</th><th>包含什么</th></tr>
+<tr><td>加载底图瓦片</td><td>你所选底图的服务商（天地图需你自有密钥；OSM 系公共瓦片；私有影像为你的内网服务器）</td><td>瓦片网格编号（可反映当前浏览区域）</td></tr>
+<tr><td>POI 搜索 / 地名标签（逆地理编码）</td><td>天地图服务（需你配置的密钥）</td><td>搜索关键词、查询点坐标</td></tr>
+<tr><td>导出文件</td><td>完全由你触发并选择去向（分享、下载目录、相册）</td><td>你选择导出的内容</td></tr>
+</table>
+<p>说明：地名标签（逆地理编码）在你浏览「我的数据」时按需自动查询，同样只发送所查看位置的坐标；未配置天地图密钥时不会发生该类请求。第三方服务商如何处理其收到的数据，请查阅各服务商自己的隐私条款。</p>
+
+<h2>四、应用权限清单</h2>
+<ul>
+<li><b>位置</b>（前台 + 前台服务）：打点与轨迹记录的核心功能；轨迹录制期间通过常驻通知明示运行状态。</li>
+<li><b>通知</b>：轨迹录制状态展示。</li>
+<li><b>网络</b>：加载底图与搜索。</li>
+<li><b>存储/媒体</b>（仅旧系统写入公共目录时）：导出文件。</li>
+</ul>
+
+<h2>五、你的控制权</h2>
+<ul>
+<li>随时在应用内查看、编辑、删除任意点位与轨迹；支持按天/单条/全量导出为 CSV、GPX、KML、PNG。</li>
+<li>删除本机账号数据或卸载应用即可彻底清除。</li>
+<li>本应用不面向儿童设计；未成年人使用应获得监护人同意与陪同。</li>
+</ul>
+
+<h2>六、政策更新与联系</h2>
+<p>若未来上线云端同步等涉及数据上传的功能，我们将在功能上线前更新本政策，并在应用内明确提示征得同意。联系方式将在官网与应用后续版本公布；在此之前暂无反馈渠道，届时可通过公布的联系方式对本政策提问或行使个人信息权利。</p>
+
+<div class="card"><b>提醒</b>：Gtrack 为预览版工具，重要数据请养成定期导出备份的习惯；定位精度受设备与环境影响，请以现场复核为准。</div>
+</div>
+<footer><div class="wrap">© 2026 Pomootech · <a href="terms.html" style="color:inherit">用户协议</a> · <a href="index.html" style="color:inherit">返回官网</a></div></footer>
+</body>
+</html>

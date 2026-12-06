@@ -9,3 +9,20 @@ re-analysis/*.apk
 re-analysis/apk_x/
 re-analysis/node_modules/
 .kotlin/
+
+# secrets — never commit
+*.pem
+*.key
+*.pkcs12
+*.jks
+secrets/
+.env
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+# APK binaries live on GitHub Releases, not in git
+website/download/*.apk

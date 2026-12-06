@@ -13,6 +13,10 @@ android {
         targetSdk = 34
         versionCode = 20
         versionName = "0.7.11"
+        // 官网 Pages 分发用：-Parm64only 只打 arm64（约 20MB，Pages 单文件 25MiB 内）
+        if (project.hasProperty("arm64only")) {
+            ndk { abiFilters.add("arm64-v8a") }
+        }
     }
 
     buildTypes {
