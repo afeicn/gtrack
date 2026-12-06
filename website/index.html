@@ -10,14 +10,14 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0C1510">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='22' fill='%23FFFEFA'/%3E%3Cg fill='none' stroke='%234B8036' stroke-linecap='round'%3E%3Ccircle cx='54' cy='54' r='31' stroke-width='4' stroke-dasharray='150 26'/%3E%3Ccircle cx='54' cy='54' r='22.5' stroke-width='3.4' stroke-dasharray='95 30'/%3E%3Ccircle cx='54' cy='54' r='14' stroke-width='3' stroke-dasharray='52 22'/%3E%3C/g%3E%3Cpath d='M54 39a15.5 15.5 0 1 0 15.5 15.5h-8' fill='none' stroke='%23FF7300' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
 :root{
   --bg:#0C1510; --bg2:#101C15; --panel:#14231B; --panel2:#182A20;
   --line:rgba(122,168,110,.16); --line2:rgba(122,168,110,.28);
   --ink:#F2F7F0; --ink-soft:#C4D3C2; --muted:#93A896;
   --green:#7FBF55; --green-deep:#4B8036; --green-dim:#2E6B32;
-  --orange:#FF7300; --orange-soft:#FF8A2B;
+  --orange:#FE7402; --orange-soft:#FF8B2E;
   --pin:#D25538;
   --r-lg:18px; --r-md:12px; --r-sm:8px;
   --sans:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -26,7 +26,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
-::selection{background:rgba(255,115,0,.35)}
+::selection{background:rgba(254,116,2,.35)}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 .skip{position:absolute;left:-9999px}
@@ -37,11 +37,11 @@ a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var
 nav{position:sticky;top:0;z-index:50;background:rgba(12,21,16,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .nav-in{display:flex;align-items:center;gap:28px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.5px}
-.brand svg{width:30px;height:30px;flex:none}
+.brand img{width:30px;height:30px;flex:none}
 .nav-links{display:flex;gap:22px;margin-left:auto;font-size:14.5px;color:var(--ink-soft)}
 .nav-links a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#171006;font-weight:700;border:none;border-radius:999px;padding:10px 20px;font-size:15px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
-.btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(255,115,0,.35)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(254,116,2,.35)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
 .btn.ghost:hover{border-color:var(--green);box-shadow:none}
 .nav-in .btn{padding:8px 16px;font-size:14px}
@@ -58,22 +58,22 @@ h1 .g{color:var(--orange)}
 .hero-meta{margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
 .hero-meta b{color:var(--ink-soft);font-weight:500}
 .hero-art{position:relative}
-.hero-art svg{width:100%;height:auto;max-width:440px;margin:0 auto;display:block}
+.mark-stage{position:relative;width:min(440px,100%);aspect-ratio:440/420;margin:0 auto}
+.mark-stage img{position:absolute;left:6.8%;top:0;width:86.4%;height:auto}
+.track-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ticker{margin-top:14px;text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--muted);letter-spacing:.4px}
 .ticker b{color:var(--green);font-weight:500}
 .ticker .demo{color:var(--orange);opacity:.8}
 
 /* maze + G signature animation */
-.maze-a,.maze-b{opacity:0;animation:fadein .9s ease forwards}
-.maze-b{animation-delay:.25s}
-.g-path{fill:none;stroke:var(--orange);stroke-width:15;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;animation:draw .9s .9s ease forwards}
-.g-glow{animation:glow 3.2s 2s ease-in-out infinite}
+.maze-layer{opacity:0;animation:fadein 1s ease forwards}
+.g-layer{opacity:0;transform:scale(.82);animation:gpop .75s .8s cubic-bezier(.2,.9,.3,1.25) forwards, glow 3.4s 2s ease-in-out infinite}
 .track-path{fill:none;stroke:var(--orange);stroke-width:3;stroke-dasharray:6 7;opacity:0;animation:fadein .8s 1.5s ease forwards, march 2.6s 2.3s linear infinite}
 .track-pin{opacity:0;animation:pop .45s 3.6s ease forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes gpop{to{opacity:1;transform:none}}
 @keyframes fadein{to{opacity:1}}
 @keyframes march{to{stroke-dashoffset:-13}}
-@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,115,0,.25))}50%{filter:drop-shadow(0 0 14px rgba(255,115,0,.75))}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 2px rgba(254,116,2,.25))}50%{filter:drop-shadow(0 0 14px rgba(254,116,2,.75))}}
 @keyframes pop{0%{opacity:0;transform:translateY(-8px)}70%{transform:translateY(2px)}100%{opacity:1;transform:none}}
 
 /* ---------- trust strip ---------- */
@@ -97,10 +97,10 @@ h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;letter-spacing:-.3px}
 .card p{font-size:14.5px;color:var(--ink-soft)}
 .card .ic{width:40px;height:40px;border-radius:10px;background:rgba(127,191,85,.12);display:flex;align-items:center;justify-content:center}
 .card .ic svg{width:21px;height:21px;color:var(--green)}
-.card.hot .ic{background:rgba(255,115,0,.14)}
+.card.hot .ic{background:rgba(254,116,2,.14)}
 .card.hot .ic svg{color:var(--orange)}
 .span2{grid-column:span 2}.span3{grid-column:span 3}
-.tag{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--orange);border:1px solid rgba(255,115,0,.4);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:2px}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--orange);border:1px solid rgba(254,116,2,.4);border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:2px}
 
 /* basemap table */
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
@@ -121,7 +121,7 @@ td .sub{display:block;font-size:12.5px;color:var(--muted)}
 .flow .arr{align-self:center;color:var(--orange);font-family:var(--mono)}
 .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .fmt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:20px}
-.fmt code{font-family:var(--mono);font-size:13px;color:var(--orange);background:rgba(255,115,0,.1);border-radius:6px;padding:2px 8px}
+.fmt code{font-family:var(--mono);font-size:13px;color:var(--orange);background:rgba(254,116,2,.1);border-radius:6px;padding:2px 8px}
 .fmt p{margin-top:10px;font-size:13.5px;color:var(--ink-soft)}
 
 /* privacy */
@@ -159,7 +159,7 @@ td .sub{display:block;font-size:12.5px;color:var(--muted)}
 footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36px;font-size:13px;color:var(--muted)}
 .foot-grid{display:flex;gap:40px;justify-content:space-between;flex-wrap:wrap;align-items:center}
 .foot-brand{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-weight:700}
-.foot-brand svg{width:26px;height:26px}
+.foot-brand img{width:26px;height:26px}
 .foot-links{display:flex;gap:18px}
 .foot-links a:hover{color:var(--ink-soft)}
 .disclaimer{margin-top:26px;display:grid;gap:8px;max-width:64em}
@@ -196,26 +196,18 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .g-path{stroke-dashoffset:0}
-  .maze-a,.maze-b,.track-path,.track-pin{opacity:1}
+  .maze-layer,.g-layer,.track-path,.track-pin{opacity:1;transform:none}
   .js .rv{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="gtrack-mark" viewBox="0 0 108 108">
-<g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.531"><path d="M 40.759 56.634 A 13.5 13.5 0 0 1 40.759 51.366"/><path d="M 40.759 51.366 A 13.5 13.5 0 0 1 42.775 46.5"/><path d="M 42.775 46.5 A 13.5 13.5 0 0 1 46.5 42.775"/><path d="M 46.5 42.775 A 13.5 13.5 0 0 1 51.366 40.759"/><path d="M 51.366 40.759 A 13.5 13.5 0 0 1 56.634 40.759"/><path d="M 56.634 40.759 A 13.5 13.5 0 0 1 61.5 42.775"/><path d="M 61.5 42.775 A 13.5 13.5 0 0 1 65.225 46.5"/><path d="M 65.225 46.5 A 13.5 13.5 0 0 1 67.241 51.366"/><path d="M 67.241 56.634 A 13.5 13.5 0 0 1 65.225 61.5"/><path d="M 65.225 61.5 A 13.5 13.5 0 0 1 61.5 65.225"/><path d="M 61.5 65.225 A 13.5 13.5 0 0 1 56.634 67.241"/><path d="M 56.634 67.241 A 13.5 13.5 0 0 1 51.366 67.241"/><path d="M 51.366 67.241 A 13.5 13.5 0 0 1 46.5 65.225"/><path d="M 46.5 65.225 A 13.5 13.5 0 0 1 42.775 61.5"/><path d="M 42.775 61.5 A 13.5 13.5 0 0 1 40.759 56.634"/><path d="M 44.069 39.137 A 17.875 17.875 0 0 1 50.513 36.468"/><path d="M 57.487 36.468 A 17.875 17.875 0 0 1 63.931 39.137"/><path d="M 71.532 57.487 A 17.875 17.875 0 0 1 68.863 63.931"/><path d="M 68.863 63.931 A 17.875 17.875 0 0 1 63.931 68.863"/><path d="M 50.513 71.532 A 17.875 17.875 0 0 1 44.069 68.863"/><path d="M 39.137 63.931 A 17.875 17.875 0 0 1 36.468 57.487"/><path d="M 32.178 49.659 A 22.25 22.25 0 0 1 35.5 41.639"/><path d="M 49.659 32.178 A 22.25 22.25 0 0 1 58.341 32.178"/><path d="M 72.5 41.639 A 22.25 22.25 0 0 1 75.822 49.659"/><path d="M 75.822 49.659 A 22.25 22.25 0 0 1 75.822 58.341"/><path d="M 75.822 58.341 A 22.25 22.25 0 0 1 72.5 66.361"/><path d="M 66.361 72.5 A 22.25 22.25 0 0 1 58.341 75.822"/><path d="M 41.639 72.5 A 22.25 22.25 0 0 1 35.5 66.361"/><path d="M 27.887 59.194 A 26.625 26.625 0 0 1 27.887 48.806"/><path d="M 39.208 31.862 A 26.625 26.625 0 0 1 48.806 27.887"/><path d="M 48.806 27.887 A 26.625 26.625 0 0 1 59.194 27.887"/><path d="M 68.792 31.862 A 26.625 26.625 0 0 1 76.138 39.208"/><path d="M 76.138 39.208 A 26.625 26.625 0 0 1 80.113 48.806"/><path d="M 80.113 48.806 A 26.625 26.625 0 0 1 80.113 59.194"/><path d="M 48.806 80.113 A 26.625 26.625 0 0 1 39.208 76.138"/><path d="M 31.862 68.792 A 26.625 26.625 0 0 1 27.887 59.194"/></g>
-<g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"><path d="M 23.596 60.048 A 31 31 0 0 1 23.596 47.952"/><path d="M 23.596 47.952 A 31 31 0 0 1 28.224 36.777"/><path d="M 28.224 36.777 A 31 31 0 0 1 36.777 28.224"/><path d="M 36.777 28.224 A 31 31 0 0 1 47.952 23.596"/><path d="M 47.952 23.596 A 31 31 0 0 1 60.048 23.596"/><path d="M 60.048 23.596 A 31 31 0 0 1 71.223 28.224"/><path d="M 71.223 28.224 A 31 31 0 0 1 79.08 35.779"/><path d="M 79.08 72.221 A 31 31 0 0 1 71.223 79.776"/><path d="M 71.223 79.776 A 31 31 0 0 1 60.048 84.404"/><path d="M 60.048 84.404 A 31 31 0 0 1 47.952 84.404"/><path d="M 47.952 84.404 A 31 31 0 0 1 36.777 79.776"/><path d="M 36.777 79.776 A 31 31 0 0 1 28.224 71.223"/><path d="M 28.224 71.223 A 31 31 0 0 1 23.596 60.048"/></g>
-<path d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange,#FF7300)" stroke-width="8.5" stroke-linecap="round"/>
-</symbol>
-<symbol id="gtrack-mark-sm" viewBox="0 0 108 108"><g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round"><circle cx="54" cy="54" r="31" stroke-width="4" stroke-dasharray="150 26"/><circle cx="54" cy="54" r="22.5" stroke-width="3.4" stroke-dasharray="95 30"/><circle cx="54" cy="54" r="14" stroke-width="3" stroke-dasharray="52 22"/></g><path d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange,#FF7300)" stroke-width="8.5" stroke-linecap="round"/></symbol></svg>
 
 <nav aria-label="主导航">
   <div class="wrap nav-in">
     <a class="brand" href="index.html" aria-label="Gtrack 首页">
-      <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#gtrack-mark-sm"/></svg>
+      <img src="assets/logo-mark.png" width="30" height="30" alt="">
       Gtrack
     </a>
     <div class="nav-links">
@@ -242,81 +234,18 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
       <p class="hero-meta"><b>本机存储</b> · 不向 Gtrack 服务器上传 · CSV / GPX / KML 开放格式 · 全中文界面</p>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <svg viewBox="0 0 440 400">
-        <g transform="translate(220 190) scale(4.3) translate(-54 -54)">
-          <g class="maze-a" fill="none" stroke="var(--green-deep)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.531"><path d="M 40.759 56.634 A 13.5 13.5 0 0 1 40.759 51.366"/><path d="M 40.759 51.366 A 13.5 13.5 0 0 1 42.775 46.5"/><path d="M 42.775 46.5 A 13.5 13.5 0 0 1 46.5 42.775"/><path d="M 46.5 42.775 A 13.5 13.5 0 0 1 51.366 40.759"/><path d="M 51.366 40.759 A 13.5 13.5 0 0 1 56.634 40.759"/><path d="M 56.634 40.759 A 13.5 13.5 0 0 1 61.5 42.775"/><path d="M 61.5 42.775 A 13.5 13.5 0 0 1 65.225 46.5"/><path d="M 65.225 46.5 A 13.5 13.5 0 0 1 67.241 51.366"/><path d="M 67.241 56.634 A 13.5 13.5 0 0 1 65.225 61.5"/><path d="M 65.225 61.5 A 13.5 13.5 0 0 1 61.5 65.225"/><path d="M 61.5 65.225 A 13.5 13.5 0 0 1 56.634 67.241"/><path d="M 56.634 67.241 A 13.5 13.5 0 0 1 51.366 67.241"/><path d="M 51.366 67.241 A 13.5 13.5 0 0 1 46.5 65.225"/><path d="M 46.5 65.225 A 13.5 13.5 0 0 1 42.775 61.5"/><path d="M 42.775 61.5 A 13.5 13.5 0 0 1 40.759 56.634"/><path d="M 44.069 39.137 A 17.875 17.875 0 0 1 50.513 36.468"/><path d="M 57.487 36.468 A 17.875 17.875 0 0 1 63.931 39.137"/><path d="M 71.532 57.487 A 17.875 17.875 0 0 1 68.863 63.931"/><path d="M 68.863 63.931 A 17.875 17.875 0 0 1 63.931 68.863"/><path d="M 50.513 71.532 A 17.875 17.875 0 0 1 44.069 68.863"/><path d="M 39.137 63.931 A 17.875 17.875 0 0 1 36.468 57.487"/><path d="M 32.178 49.659 A 22.25 22.25 0 0 1 35.5 41.639"/><path d="M 49.659 32.178 A 22.25 22.25 0 0 1 58.341 32.178"/><path d="M 72.5 41.639 A 22.25 22.25 0 0 1 75.822 49.659"/><path d="M 75.822 49.659 A 22.25 22.25 0 0 1 75.822 58.341"/><path d="M 75.822 58.341 A 22.25 22.25 0 0 1 72.5 66.361"/><path d="M 66.361 72.5 A 22.25 22.25 0 0 1 58.341 75.822"/><path d="M 41.639 72.5 A 22.25 22.25 0 0 1 35.5 66.361"/><path d="M 27.887 59.194 A 26.625 26.625 0 0 1 27.887 48.806"/><path d="M 39.208 31.862 A 26.625 26.625 0 0 1 48.806 27.887"/><path d="M 48.806 27.887 A 26.625 26.625 0 0 1 59.194 27.887"/><path d="M 68.792 31.862 A 26.625 26.625 0 0 1 76.138 39.208"/><path d="M 76.138 39.208 A 26.625 26.625 0 0 1 80.113 48.806"/><path d="M 80.113 48.806 A 26.625 26.625 0 0 1 80.113 59.194"/><path d="M 48.806 80.113 A 26.625 26.625 0 0 1 39.208 76.138"/><path d="M 31.862 68.792 A 26.625 26.625 0 0 1 27.887 59.194"/></g>
-          <g class="maze-b" fill="none" stroke="var(--green-deep)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"><path d="M 23.596 60.048 A 31 31 0 0 1 23.596 47.952"/><path d="M 23.596 47.952 A 31 31 0 0 1 28.224 36.777"/><path d="M 28.224 36.777 A 31 31 0 0 1 36.777 28.224"/><path d="M 36.777 28.224 A 31 31 0 0 1 47.952 23.596"/><path d="M 47.952 23.596 A 31 31 0 0 1 60.048 23.596"/><path d="M 60.048 23.596 A 31 31 0 0 1 71.223 28.224"/><path d="M 71.223 28.224 A 31 31 0 0 1 79.08 35.779"/><path d="M 79.08 72.221 A 31 31 0 0 1 71.223 79.776"/><path d="M 71.223 79.776 A 31 31 0 0 1 60.048 84.404"/><path d="M 60.048 84.404 A 31 31 0 0 1 47.952 84.404"/><path d="M 47.952 84.404 A 31 31 0 0 1 36.777 79.776"/><path d="M 36.777 79.776 A 31 31 0 0 1 28.224 71.223"/><path d="M 28.224 71.223 A 31 31 0 0 1 23.596 60.048"/></g>
-          <g class="g-glow"><path class="g-path" pathLength="100" d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange)" stroke-width="8.5" stroke-linecap="round"/></g>
-        </g>
-        <path class="track-path" d="M18 385 C 100 366, 68 300, 152 288 S 236 302, 250 190"/>
-        <g transform="translate(250 190)"><g class="track-pin">
-          <path d="M0 6 C -10 -6, -10 -20, 0 -20 C 10 -20, 10 -6, 0 6 Z" fill="#D25538" stroke="#FFFEFA" stroke-width="2"/>
-          <circle cx="0" cy="-13" r="3.4" fill="#FFFEFA"/>
-        </g></g>
-      </svg>
+      <div class="mark-stage">
+        <img class="maze-layer" src="assets/maze.png" width="512" height="512" alt="">
+        <img class="g-layer" src="assets/g.png" width="512" height="512" alt="">
+        <svg class="track-layer" viewBox="0 0 440 420">
+          <path class="track-path" d="M14 408 C 96 392, 66 322, 148 306 S 224 300, 243 196"/>
+          <g transform="translate(243 196)"><g class="track-pin">
+            <path d="M0 6 C -10 -6, -10 -20, 0 -20 C 10 -20, 10 -6, 0 6 Z" fill="#D25538" stroke="#FFFEFA" stroke-width="2"/>
+            <circle cx="0" cy="-13" r="3.4" fill="#FFFEFA"/>
+          </g></g>
+        </svg>
+      </div>
       <p class="ticker" id="ticker" aria-hidden="true"><span class="demo">示意</span> · N 28.70966° E 116.01603° · <b>±5 m</b> · 19 星</p>
-    </div>
-  </div>
-</header>
-
-<div class="trust">
-  <div class="wrap trust-in">
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 4v5c0 4.4-3 8.3-7 9-4-.7-7-4.6-7-9V7l7-4z"/></svg>数据本机存储</div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16l6-6 4 4 6-8M16 6h4v4"/></svg>GPS 轨迹逐点入库</div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m0 8v3a2 2 0 002 2h3m8 0h3a2 2 0 002-2v-3m0-8V5a2 2 0 00-2-2h-3"/></svg>开放格式导出</div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>全中文界面与注记</div>
-  </div>
-</div>
-
-<main id="main">
-
-<section id="features">
-  <div class="wrap">
-    <div class="sec-head rv">
-      <p class="kicker">功能</p>
-      <h2>打点、轨迹、底图、导出</h2>
-    </div>
-    <div class="bento">
-      <div class="card span3 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21c-4-5-7-8.5-7-12a7 7 0 1114 0c0 3.5-3 7-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
-        <h3>中文打点簿</h3>
-        <p>长按地图即可打点，标题、备注全中文。标注点下方的标题文字渲染成位图，弱网或自建瓦片环境下也能正常显示中文。点位可编辑、定位、删除，附时间戳。</p>
-      </div>
-      <div class="card span3 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17c3-6 5 2 8-4s4 2 8-6"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><path d="M19 7l2-2"/></svg></div>
-        <h3>轨迹记录</h3>
-        <p>前台服务 2Hz 采样，2m 最小距离过滤，超过 30m/s 的跳点直接剔除；开始和停止都要滑动确认，防误触。常驻通知显示实时里程，进程被杀后未闭合的轨迹自动收尾。</p>
-      </div>
-      <div class="card span2 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></div>
-        <h3>8 种底图一键切换</h3>
-        <p>深色矢量、天地图影像/地形/矢量、私有影像，以及多家内置影像源；所选底图会自动记住，下次打开不用重选。</p>
-      </div>
-      <div class="card span2 hot rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg></div>
-        <h3>坐标统一存 WGS84</h3>
-        <p>数据库一律存 WGS84。GCJ-02（俗称火星坐标）底图下，渲染层自动纠偏；当前位置标记从数据源头就完成换算，图上不会漂移。</p>
-      </div>
-      <div class="card span2 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg></div>
-        <h3>导出与互操作</h3>
-        <p>CSV（Excel 直开）、GPX 1.1、KML 2.2、地图截图 PNG；系统分享或存本地，内业软件可直接使用。</p>
-      </div>
-      <div class="card span2 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg></div>
-        <h3>我的数据</h3>
-        <p>按天分组，自动添加地名标签（需天地图密钥），支持关键词搜索与时间筛选；轨迹列表带形状缩略图，看一眼就知道走过哪条线。</p>
-      </div>
-      <div class="card span2 hot rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
-        <h3>私有影像 · 企业瓦片<span class="tag">高级</span></h3>
-        <p>接入你自己的 XYZ 瓦片服务，支持局域网部署。0.3m 级高清影像已端到端实测，影像与采集数据都可以只走内网。</p>
-      </div>
-      <div class="card span2 rv">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-5"/></svg></div>
-        <h3>轨迹精度门槛与卫星状态</h3>
-        <p>可设「差于 20/50/100 米的轨迹点不入库」；实时显示参与定位的卫星数与精度档位，采集时机心里有数。</p>
-      </div>
     </div>
   </div>
 </section>
@@ -471,7 +400,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
-        <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#gtrack-mark-sm"/></svg>
+        <img src="assets/logo-mark.png" width="30" height="30" alt="">
         Gtrack · 外业采集
       </div>
       <div class="foot-links">
