@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gtrack · 外业打点与轨迹记录 — 数据落在你自己的手机里</title>
+<title>Gtrack · 外业打点与轨迹记录，数据存在手机本地</title>
 <meta name="description" content="Gtrack 是一款 Android 外业记录工具：中文打点簿、GPS 轨迹记录、多源影像底图、CSV/GPX/KML 导出。点位与轨迹本机存储，不向 Gtrack 服务器上传。">
-<meta property="og:title" content="Gtrack · 外业再绕，数据认路">
-<meta property="og:description" content="打点、轨迹、影像、导出——全部先落在你自己的手机里。">
+<meta property="og:title" content="Gtrack · 外业打点与轨迹记录">
+<meta property="og:description" content="打点、轨迹、影像底图、导出，都在一台手机上完成。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0C1510">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%230C1510'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%234B8036' stroke-width='3' stroke-dasharray='16 8'/%3E%3Cpath d='M32 15a17 17 0 1 0 17 17h-9' fill='none' stroke='%23FF7300' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='22' fill='%23FFFEFA'/%3E%3Cg fill='none' stroke='%234B8036' stroke-linecap='round'%3E%3Ccircle cx='54' cy='54' r='31' stroke-width='4' stroke-dasharray='150 26'/%3E%3Ccircle cx='54' cy='54' r='22.5' stroke-width='3.4' stroke-dasharray='95 30'/%3E%3Ccircle cx='54' cy='54' r='14' stroke-width='3' stroke-dasharray='52 22'/%3E%3C/g%3E%3Cpath d='M54 39a15.5 15.5 0 1 0 15.5 15.5h-8' fill='none' stroke='%23FF7300' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#0C1510; --bg2:#101C15; --panel:#14231B; --panel2:#182A20;
@@ -64,7 +64,8 @@ h1 .g{color:var(--orange)}
 .ticker .demo{color:var(--orange);opacity:.8}
 
 /* maze + G signature animation */
-.maze-arc{fill:none;stroke:var(--green-deep);stroke-width:5;stroke-linecap:round;opacity:0;animation:fadein .8s ease forwards}
+.maze-a,.maze-b{opacity:0;animation:fadein .9s ease forwards}
+.maze-b{animation-delay:.25s}
 .g-path{fill:none;stroke:var(--orange);stroke-width:15;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;animation:draw .9s .9s ease forwards}
 .g-glow{animation:glow 3.2s 2s ease-in-out infinite}
 .track-path{fill:none;stroke:var(--orange);stroke-width:3;stroke-dasharray:6 7;opacity:0;animation:fadein .8s 1.5s ease forwards, march 2.6s 2.3s linear infinite}
@@ -185,8 +186,9 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
 @media (max-width:600px){
   header.hero{padding:44px 0 44px}
   .hero-art{order:0;max-width:280px}
-  .nav-links{display:flex;margin-left:16px;gap:14px;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;font-size:13px}
-  .nav-links::-webkit-scrollbar{display:none}
+  .nav-links{display:none}
+  .nav-in{gap:12px}
+  .nav-in .btn{white-space:nowrap;padding:9px 14px}
   section{padding:64px 0}
   .bento{grid-template-columns:1fr}
   .formats{grid-template-columns:1fr}
@@ -195,22 +197,25 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .g-path{stroke-dashoffset:0}
-  .maze-arc,.track-path,.track-pin{opacity:1}
+  .maze-a,.maze-b,.track-path,.track-pin{opacity:1}
   .js .rv{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="gtrack-mark" viewBox="0 0 108 108">
+<g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.531"><path d="M 40.759 56.634 A 13.5 13.5 0 0 1 40.759 51.366"/><path d="M 40.759 51.366 A 13.5 13.5 0 0 1 42.775 46.5"/><path d="M 42.775 46.5 A 13.5 13.5 0 0 1 46.5 42.775"/><path d="M 46.5 42.775 A 13.5 13.5 0 0 1 51.366 40.759"/><path d="M 51.366 40.759 A 13.5 13.5 0 0 1 56.634 40.759"/><path d="M 56.634 40.759 A 13.5 13.5 0 0 1 61.5 42.775"/><path d="M 61.5 42.775 A 13.5 13.5 0 0 1 65.225 46.5"/><path d="M 65.225 46.5 A 13.5 13.5 0 0 1 67.241 51.366"/><path d="M 67.241 56.634 A 13.5 13.5 0 0 1 65.225 61.5"/><path d="M 65.225 61.5 A 13.5 13.5 0 0 1 61.5 65.225"/><path d="M 61.5 65.225 A 13.5 13.5 0 0 1 56.634 67.241"/><path d="M 56.634 67.241 A 13.5 13.5 0 0 1 51.366 67.241"/><path d="M 51.366 67.241 A 13.5 13.5 0 0 1 46.5 65.225"/><path d="M 46.5 65.225 A 13.5 13.5 0 0 1 42.775 61.5"/><path d="M 42.775 61.5 A 13.5 13.5 0 0 1 40.759 56.634"/><path d="M 44.069 39.137 A 17.875 17.875 0 0 1 50.513 36.468"/><path d="M 57.487 36.468 A 17.875 17.875 0 0 1 63.931 39.137"/><path d="M 71.532 57.487 A 17.875 17.875 0 0 1 68.863 63.931"/><path d="M 68.863 63.931 A 17.875 17.875 0 0 1 63.931 68.863"/><path d="M 50.513 71.532 A 17.875 17.875 0 0 1 44.069 68.863"/><path d="M 39.137 63.931 A 17.875 17.875 0 0 1 36.468 57.487"/><path d="M 32.178 49.659 A 22.25 22.25 0 0 1 35.5 41.639"/><path d="M 49.659 32.178 A 22.25 22.25 0 0 1 58.341 32.178"/><path d="M 72.5 41.639 A 22.25 22.25 0 0 1 75.822 49.659"/><path d="M 75.822 49.659 A 22.25 22.25 0 0 1 75.822 58.341"/><path d="M 75.822 58.341 A 22.25 22.25 0 0 1 72.5 66.361"/><path d="M 66.361 72.5 A 22.25 22.25 0 0 1 58.341 75.822"/><path d="M 41.639 72.5 A 22.25 22.25 0 0 1 35.5 66.361"/><path d="M 27.887 59.194 A 26.625 26.625 0 0 1 27.887 48.806"/><path d="M 39.208 31.862 A 26.625 26.625 0 0 1 48.806 27.887"/><path d="M 48.806 27.887 A 26.625 26.625 0 0 1 59.194 27.887"/><path d="M 68.792 31.862 A 26.625 26.625 0 0 1 76.138 39.208"/><path d="M 76.138 39.208 A 26.625 26.625 0 0 1 80.113 48.806"/><path d="M 80.113 48.806 A 26.625 26.625 0 0 1 80.113 59.194"/><path d="M 48.806 80.113 A 26.625 26.625 0 0 1 39.208 76.138"/><path d="M 31.862 68.792 A 26.625 26.625 0 0 1 27.887 59.194"/></g>
+<g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"><path d="M 23.596 60.048 A 31 31 0 0 1 23.596 47.952"/><path d="M 23.596 47.952 A 31 31 0 0 1 28.224 36.777"/><path d="M 28.224 36.777 A 31 31 0 0 1 36.777 28.224"/><path d="M 36.777 28.224 A 31 31 0 0 1 47.952 23.596"/><path d="M 47.952 23.596 A 31 31 0 0 1 60.048 23.596"/><path d="M 60.048 23.596 A 31 31 0 0 1 71.223 28.224"/><path d="M 71.223 28.224 A 31 31 0 0 1 79.08 35.779"/><path d="M 79.08 72.221 A 31 31 0 0 1 71.223 79.776"/><path d="M 71.223 79.776 A 31 31 0 0 1 60.048 84.404"/><path d="M 60.048 84.404 A 31 31 0 0 1 47.952 84.404"/><path d="M 47.952 84.404 A 31 31 0 0 1 36.777 79.776"/><path d="M 36.777 79.776 A 31 31 0 0 1 28.224 71.223"/><path d="M 28.224 71.223 A 31 31 0 0 1 23.596 60.048"/></g>
+<path d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange,#FF7300)" stroke-width="8.5" stroke-linecap="round"/>
+</symbol>
+<symbol id="gtrack-mark-sm" viewBox="0 0 108 108"><g fill="none" stroke="var(--green-deep,#4B8036)" stroke-linecap="round"><circle cx="54" cy="54" r="31" stroke-width="4" stroke-dasharray="150 26"/><circle cx="54" cy="54" r="22.5" stroke-width="3.4" stroke-dasharray="95 30"/><circle cx="54" cy="54" r="14" stroke-width="3" stroke-dasharray="52 22"/></g><path d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange,#FF7300)" stroke-width="8.5" stroke-linecap="round"/></symbol></svg>
 
 <nav aria-label="主导航">
   <div class="wrap nav-in">
     <a class="brand" href="index.html" aria-label="Gtrack 首页">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r="29" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="18 9"/>
-        <circle cx="32" cy="32" r="22" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="14 10"/>
-        <path d="M32 15a17 17 0 1 0 17 17h-9" fill="none" stroke="#FF7300" stroke-width="8.5" stroke-linecap="round"/>
-      </svg>
+      <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#gtrack-mark-sm"/></svg>
       Gtrack
     </a>
     <div class="nav-links">
@@ -228,8 +233,8 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap hero-grid">
     <div>
       <span class="badge"><span class="dot" aria-hidden="true"></span>预览版 v0.7.11 · Android 8.0+</span>
-      <h1>外业再绕，<br>数据认路<span class="g">。</span></h1>
-      <p class="hero-sub">打点、轨迹、影像底图、一键导出——全部先落在你自己的手机里。<br>Gtrack 就像迷宫里那个橙色的 <span class="g" style="font-weight:800">G</span>：野外再复杂，回到内业是一条直线。</p>
+      <h1>外业打点与轨迹，<br>全部存在手机本地<span class="g">。</span></h1>
+      <p class="hero-sub">打点、轨迹、影像底图、导出，都在一台手机上完成。<br>没有网络也能打点、记轨迹；底图需要联网或局域网瓦片服务。</p>
       <div class="hero-cta">
         <a class="btn" href="#download">下载 APK</a>
         <a class="btn ghost" href="#features">先看功能</a>
@@ -238,18 +243,13 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
     </div>
     <div class="hero-art" aria-hidden="true">
       <svg viewBox="0 0 440 400">
-        <!-- maze rings: dashed texture, staggered fade-in -->
-        <circle class="maze-arc" cx="220" cy="185" r="150" stroke-dasharray="120 74" transform="rotate(-90 220 185)"/>
-        <circle class="maze-arc" style="animation-delay:.15s" cx="220" cy="185" r="118" stroke-dasharray="100 66" transform="rotate(-40 220 185)"/>
-        <circle class="maze-arc" style="animation-delay:.3s" cx="220" cy="185" r="86" stroke-dasharray="90 58" transform="rotate(20 220 185)"/>
-        <circle class="maze-arc" style="animation-delay:.45s" cx="220" cy="185" r="54" stroke-dasharray="70 48" transform="rotate(150 220 185)"/>
-        <!-- orange G: draws itself, then breathes -->
-        <g class="g-glow">
-          <path class="g-path" pathLength="100" d="M220 148a37 37 0 1 0 37 37h-19"/>
+        <g transform="translate(220 190) scale(4.3) translate(-54 -54)">
+          <g class="maze-a" fill="none" stroke="var(--green-deep)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.531"><path d="M 40.759 56.634 A 13.5 13.5 0 0 1 40.759 51.366"/><path d="M 40.759 51.366 A 13.5 13.5 0 0 1 42.775 46.5"/><path d="M 42.775 46.5 A 13.5 13.5 0 0 1 46.5 42.775"/><path d="M 46.5 42.775 A 13.5 13.5 0 0 1 51.366 40.759"/><path d="M 51.366 40.759 A 13.5 13.5 0 0 1 56.634 40.759"/><path d="M 56.634 40.759 A 13.5 13.5 0 0 1 61.5 42.775"/><path d="M 61.5 42.775 A 13.5 13.5 0 0 1 65.225 46.5"/><path d="M 65.225 46.5 A 13.5 13.5 0 0 1 67.241 51.366"/><path d="M 67.241 56.634 A 13.5 13.5 0 0 1 65.225 61.5"/><path d="M 65.225 61.5 A 13.5 13.5 0 0 1 61.5 65.225"/><path d="M 61.5 65.225 A 13.5 13.5 0 0 1 56.634 67.241"/><path d="M 56.634 67.241 A 13.5 13.5 0 0 1 51.366 67.241"/><path d="M 51.366 67.241 A 13.5 13.5 0 0 1 46.5 65.225"/><path d="M 46.5 65.225 A 13.5 13.5 0 0 1 42.775 61.5"/><path d="M 42.775 61.5 A 13.5 13.5 0 0 1 40.759 56.634"/><path d="M 44.069 39.137 A 17.875 17.875 0 0 1 50.513 36.468"/><path d="M 57.487 36.468 A 17.875 17.875 0 0 1 63.931 39.137"/><path d="M 71.532 57.487 A 17.875 17.875 0 0 1 68.863 63.931"/><path d="M 68.863 63.931 A 17.875 17.875 0 0 1 63.931 68.863"/><path d="M 50.513 71.532 A 17.875 17.875 0 0 1 44.069 68.863"/><path d="M 39.137 63.931 A 17.875 17.875 0 0 1 36.468 57.487"/><path d="M 32.178 49.659 A 22.25 22.25 0 0 1 35.5 41.639"/><path d="M 49.659 32.178 A 22.25 22.25 0 0 1 58.341 32.178"/><path d="M 72.5 41.639 A 22.25 22.25 0 0 1 75.822 49.659"/><path d="M 75.822 49.659 A 22.25 22.25 0 0 1 75.822 58.341"/><path d="M 75.822 58.341 A 22.25 22.25 0 0 1 72.5 66.361"/><path d="M 66.361 72.5 A 22.25 22.25 0 0 1 58.341 75.822"/><path d="M 41.639 72.5 A 22.25 22.25 0 0 1 35.5 66.361"/><path d="M 27.887 59.194 A 26.625 26.625 0 0 1 27.887 48.806"/><path d="M 39.208 31.862 A 26.625 26.625 0 0 1 48.806 27.887"/><path d="M 48.806 27.887 A 26.625 26.625 0 0 1 59.194 27.887"/><path d="M 68.792 31.862 A 26.625 26.625 0 0 1 76.138 39.208"/><path d="M 76.138 39.208 A 26.625 26.625 0 0 1 80.113 48.806"/><path d="M 80.113 48.806 A 26.625 26.625 0 0 1 80.113 59.194"/><path d="M 48.806 80.113 A 26.625 26.625 0 0 1 39.208 76.138"/><path d="M 31.862 68.792 A 26.625 26.625 0 0 1 27.887 59.194"/></g>
+          <g class="maze-b" fill="none" stroke="var(--green-deep)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"><path d="M 23.596 60.048 A 31 31 0 0 1 23.596 47.952"/><path d="M 23.596 47.952 A 31 31 0 0 1 28.224 36.777"/><path d="M 28.224 36.777 A 31 31 0 0 1 36.777 28.224"/><path d="M 36.777 28.224 A 31 31 0 0 1 47.952 23.596"/><path d="M 47.952 23.596 A 31 31 0 0 1 60.048 23.596"/><path d="M 60.048 23.596 A 31 31 0 0 1 71.223 28.224"/><path d="M 71.223 28.224 A 31 31 0 0 1 79.08 35.779"/><path d="M 79.08 72.221 A 31 31 0 0 1 71.223 79.776"/><path d="M 71.223 79.776 A 31 31 0 0 1 60.048 84.404"/><path d="M 60.048 84.404 A 31 31 0 0 1 47.952 84.404"/><path d="M 47.952 84.404 A 31 31 0 0 1 36.777 79.776"/><path d="M 36.777 79.776 A 31 31 0 0 1 28.224 71.223"/><path d="M 28.224 71.223 A 31 31 0 0 1 23.596 60.048"/></g>
+          <g class="g-glow"><path class="g-path" pathLength="100" d="M54 39a15.5 15.5 0 1 0 15.5 15.5h-8" fill="none" stroke="var(--orange)" stroke-width="8.5" stroke-linecap="round"/></g>
         </g>
-        <!-- track line entering the maze, pin drops at its end -->
-        <path class="track-path" d="M18 385 C 90 360, 60 300, 140 290 S 260 330, 300 285 S 330 240, 300 210"/>
-        <g transform="translate(300 210)"><g class="track-pin">
+        <path class="track-path" d="M18 385 C 100 366, 68 300, 152 288 S 236 302, 250 190"/>
+        <g transform="translate(250 190)"><g class="track-pin">
           <path d="M0 6 C -10 -6, -10 -20, 0 -20 C 10 -20, 10 -6, 0 6 Z" fill="#D25538" stroke="#FFFEFA" stroke-width="2"/>
           <circle cx="0" cy="-13" r="3.4" fill="#FFFEFA"/>
         </g></g>
@@ -273,30 +273,29 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
 <section id="features">
   <div class="wrap">
     <div class="sec-head rv">
-      <p class="kicker">核心功能</p>
-      <h2>为野外而生的采集闭环</h2>
-      <p class="sec-sub">从进门的一枚针，到收工的一条线，再到内业能直接用的文件——每一步都算数。</p>
+      <p class="kicker">功能</p>
+      <h2>打点、轨迹、底图、导出</h2>
     </div>
     <div class="bento">
       <div class="card span3 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21c-4-5-7-8.5-7-12a7 7 0 1114 0c0 3.5-3 7-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div>
         <h3>中文打点簿</h3>
-        <p>地图长按即打点，标题备注全中文；红色针 + 标题文字直接渲染成位图挂在针下——弱网、自建瓦片环境下中文也必显示。点位可编辑、定位、删除，附时间戳。</p>
+        <p>长按地图即可打点，标题、备注全中文。标注点下方的标题文字渲染成位图，弱网或自建瓦片环境下也能正常显示中文。点位可编辑、定位、删除，附时间戳。</p>
       </div>
       <div class="card span3 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17c3-6 5 2 8-4s4 2 8-6"/><circle cx="3" cy="17" r="1.6" fill="currentColor"/><path d="M19 7l2-2"/></svg></div>
         <h3>轨迹记录</h3>
-        <p>前台服务 2Hz 采样，2m 最小距离过滤 + 30m/s 跳点门防野点；开始/停止都要滑动确认，防误触。常驻通知显示实时里程，进程被杀的未闭合轨迹自动收尾。</p>
+        <p>前台服务 2Hz 采样，2m 最小距离过滤，超过 30m/s 的跳点直接剔除；开始和停止都要滑动确认，防误触。常驻通知显示实时里程，进程被杀后未闭合的轨迹自动收尾。</p>
       </div>
       <div class="card span2 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></div>
         <h3>8 种底图一键切换</h3>
-        <p>深色矢量、天地图影像/地形/矢量、私有影像，以及多家内置影像源，选择自动记住。</p>
+        <p>深色矢量、天地图影像/地形/矢量、私有影像，以及多家内置影像源；所选底图会自动记住，下次打开不用重选。</p>
       </div>
       <div class="card span2 hot rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg></div>
-        <h3>坐标系纪律</h3>
-        <p>数据库统一存 WGS84；GCJ-02（俗称火星坐标）底图下渲染层自动纠偏，定位球也在源头纠偏——设计上避免图上漂移。</p>
+        <h3>坐标统一存 WGS84</h3>
+        <p>数据库一律存 WGS84。GCJ-02（俗称火星坐标）底图下，渲染层自动纠偏；当前位置标记从数据源头就完成换算，图上不会漂移。</p>
       </div>
       <div class="card span2 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg></div>
@@ -306,16 +305,16 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
       <div class="card span2 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg></div>
         <h3>我的数据</h3>
-        <p>按天分组、自动挂地名标签（需天地图密钥），关键词搜索与时间筛选；轨迹列表带形状缩略图，一眼认出走过哪。</p>
+        <p>按天分组，自动添加地名标签（需天地图密钥），支持关键词搜索与时间筛选；轨迹列表带形状缩略图，看一眼就知道走过哪条线。</p>
       </div>
       <div class="card span2 hot rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
         <h3>私有影像 · 企业瓦片<span class="tag">高级</span></h3>
-        <p>接入你自己的 XYZ 瓦片服务，支持局域网部署——0.3m 级高清影像已端到端实测。影像与采集数据均可只走内网。</p>
+        <p>接入你自己的 XYZ 瓦片服务，支持局域网部署。0.3m 级高清影像已端到端实测，影像与采集数据都可以只走内网。</p>
       </div>
       <div class="card span2 rv">
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-5"/></svg></div>
-        <h3>轨迹精度门槛与卫星监视</h3>
+        <h3>轨迹精度门槛与卫星状态</h3>
         <p>可设「差于 20/50/100 米的轨迹点不入库」；实时显示参与定位的卫星数与精度档位，采集时机心里有数。</p>
       </div>
     </div>
@@ -325,9 +324,9 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
 <section id="basemaps" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head rv">
-      <p class="kicker">底图体系</p>
-      <h2>八种底图，一张纪律</h2>
-      <p class="sec-sub">图源可以多样，坐标只有一个：所有数据始终以 WGS84 存储，GCJ-02 底图下自动纠偏。</p>
+      <p class="kicker">底图</p>
+      <h2>8 种底图，随时切换</h2>
+      <p class="sec-sub">所有数据按 WGS84 存储；换到 GCJ-02 底图时，渲染层自动纠偏。</p>
     </div>
     <div class="tablewrap rv">
       <table>
@@ -336,15 +335,15 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
         <tbody>
           <tr><td><b>深色矢量</b><span class="sub">默认底图</span></td><td>OSM 风格路网与地名，含地形晕渲</td><td>公共图源</td></tr>
           <tr><td><b>天地图影像 / 地形 / 矢量</b></td><td>官方 WGS84 瓦片，中文注记随底图自动匹配</td><td>自有密钥<span class="sub">天地图官网免费申请</span></td></tr>
-          <tr><td><b>私有影像 · 企业瓦片</b></td><td>任意 XYZ 瓦片地址，含局域网 http</td><td>你的服务<span class="sub">高级功能 · 企业部署</span></td></tr>
-          <tr><td><b>高德影像</b></td><td>GCJ-02 图源，App 全链路自动纠偏，可叠加路网注记</td><td>内置图源<span class="sub">使用前请确认服务商授权条款</span></td></tr>
+          <tr><td><b>私有影像 · 企业瓦片</b></td><td>任意 XYZ 瓦片地址，支持局域网 http</td><td>你的服务<span class="sub">高级功能 · 企业部署</span></td></tr>
+          <tr><td><b>高德影像</b></td><td>GCJ-02 图源，App 自动完成坐标纠偏，可叠加路网注记</td><td>内置图源<span class="sub">使用前请确认服务商授权条款</span></td></tr>
           <tr><td><b>Google / ArcGIS 影像</b></td><td>全球影像源</td><td>内置图源<span class="sub">仅限可正常访问该服务的网络环境</span></td></tr>
         </tbody>
       </table>
     </div>
     <div class="note rv">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
-      <span>第三方底图与注记服务由各版权方提供，是否具备相应授权由使用者自行确认并遵守对应服务条款；使用天地图等官方底图时，请按服务商要求展示其审图号与署名。正式或合规敏感场景，建议配置自有<b>天地图</b>官方密钥或使用<b>私有影像</b>渠道。</span>
+      <span>第三方底图与注记服务由各版权方提供，是否具备相应授权由使用者自行确认并遵守对应服务条款；使用天地图等官方底图时，请按服务商要求展示其审图号与署名。用于正式项目或对合规有要求的场景时，建议配置自行申请的天地图官方密钥，或使用私有影像渠道。</span>
     </div>
   </div>
 </section>
@@ -353,7 +352,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap">
     <div class="sec-head rv">
       <p class="kicker">数据与互操作</p>
-      <h2>外业采集 → 内业软件，一条直线</h2>
+      <h2>导出到 ArcGIS、QGIS、Google Earth</h2>
     </div>
     <div class="flow rv">
       <div class="step"><b>野外</b><span>打点 · 轨迹 · 截图</span></div>
@@ -378,21 +377,21 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
 <section class="privacy">
   <div class="wrap">
     <div class="sec-head rv">
-      <p class="kicker">数据都在你手里</p>
-      <h2>你的位置，只在你手里</h2>
+      <p class="kicker">隐私</p>
+      <h2>数据存在哪、发给谁</h2>
     </div>
     <div class="plist">
       <div class="card rv">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
-        <div><b>本机 SQLite 落库</b><p>点位、轨迹、备注全部存手机本地；不向 Gtrack 的任何服务器上传业务数据。</p></div>
+        <div><b>数据存在本机 SQLite</b><p>点位、轨迹、备注全部存在手机本地，不上传到 Gtrack 的任何服务器。</p></div>
       </div>
       <div class="card rv">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v6m0 0l-3-3m3 3l3-3M5 15a7 7 0 1014 0"/></svg>
-        <div><b>联网行为可查</b><p>仅限底图/注记/地形瓦片加载（含内置图源），以及你配置密钥后的天地图搜索与地名标签。点位与轨迹数据本身不出手机。</p></div>
+        <div><b>联网范围</b><p>仅限底图/注记/地形瓦片加载（含内置图源），以及你配置密钥后的天地图搜索与地名标签。点位与轨迹数据本身不出手机。</p></div>
       </div>
       <div class="card rv">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 19a6 6 0 0112 0m-2 0a6 6 0 0110 0"/></svg>
-        <div><b>本机多账号隔离</b><p>同一台手机多人共用时，数据按账号隔离；退出登录本机数据保留。</p></div>
+        <div><b>本机多账号隔离</b><p>同一台手机多人共用时，数据按账号隔离；退出登录后，数据仍保留在本机。</p></div>
       </div>
     </div>
   </div>
@@ -402,7 +401,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap">
     <div class="sec-head rv">
       <p class="kicker">下载</p>
-      <h2>装上一台手机，明天就能出外业</h2>
+      <h2>下载 Gtrack v0.7.11</h2>
     </div>
     <div class="dl">
       <div class="dl-main rv">
@@ -417,7 +416,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
         <p style="margin-top:14px;font-size:13px;color:var(--muted)">校验文件：<a href="download/gtrack-v0.7.11.apk.sha256" style="color:var(--ink-soft);text-decoration:underline">gtrack-v0.7.11.apk.sha256</a> · 下载后可用 <span style="font-family:var(--mono)">sha256sum</span> 比对完整性。</p>
       </div>
       <div class="dl-side">
-        <div class="card rv"><b>预览版说明</b><p>当前为预览版（0.x），按「现状」提供，不承诺服务等级；重要数据请定期导出备份。详见<a href="terms.html" style="color:var(--ink-soft);text-decoration:underline">用户协议</a>与<a href="privacy.html" style="color:var(--ink-soft);text-decoration:underline">隐私政策</a>。</p></div>
+        <div class="card rv"><b>预览版说明</b><p>当前为预览版（0.x），按现状提供，不作服务等级承诺；重要数据请定期导出备份。详见<a href="terms.html" style="color:var(--ink-soft);text-decoration:underline">用户协议</a>与<a href="privacy.html" style="color:var(--ink-soft);text-decoration:underline">隐私政策</a>。</p></div>
         <div class="card rv"><b>安装提示</b><p>安装包未上架应用商店，Android 会提示「未知来源应用」；预览包为开发构建（调试签名），正式发布后将更换签名。安装包为全架构（arm64 / arm32 / x86_64）。下载前请核对版本号与校验值。</p></div>
       </div>
     </div>
@@ -428,16 +427,16 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap">
     <div class="sec-head rv">
       <p class="kicker">常见问题</p>
-      <h2>出发之前，先说清楚</h2>
+      <h2>出发之前先弄清楚这几件事</h2>
     </div>
     <div class="faq rv">
       <details>
         <summary>定位精度能保证吗？</summary>
-        <p>不能。定位精度取决于手机芯片、天空条件与遮挡环境，App 会如实显示每个轨迹点的精度值（米），并提供「轨迹精度门槛」过滤差于阈值的点。请勿将点位用于测绘、导航或任何对精度有法定要求的用途。</p>
+        <p>不能。定位精度取决于手机定位芯片、天空开阔程度与遮挡情况，App 会如实显示每个轨迹点的精度值（米），并提供「轨迹精度门槛」过滤差于阈值的点。请勿将点位用于测绘、导航或任何对精度有法定要求的用途。</p>
       </details>
       <details>
         <summary>没有网络能用吗？</summary>
-        <p>数据侧完全离线优先：底图加载失败时打点照常保存，轨迹逐点入库不受影响。底图本身目前需要网络或局域网瓦片服务（私有影像渠道）；离线瓦片包在规划中。</p>
+        <p>记录数据不依赖网络：底图加载失败时，打点照常保存，轨迹照常逐点入库。底图本身目前需要网络或局域网瓦片服务（私有影像渠道）；离线瓦片包在规划中。</p>
       </details>
       <details>
         <summary>能把 KML/GPX 导进来吗？</summary>
@@ -449,7 +448,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
       </details>
       <details>
         <summary>底图从哪里来？</summary>
-        <p>默认深色矢量来自 OpenStreetMap 社区瓦片体系（OpenFreeMap 公共托管）；推荐在设置中配置你自行申请的天地图官方密钥作为主力中文底图；企业场景可用私有影像渠道接入自有瓦片。内置的第三方影像源请在了解对应服务商条款后自行启用。</p>
+        <p>默认深色矢量来自 OpenStreetMap 社区瓦片（OpenFreeMap 公共托管）；推荐在设置中配置你自行申请的天地图官方密钥作为主力中文底图；企业场景可用私有影像渠道接入自有瓦片。内置的第三方影像源请在了解对应服务商条款后自行启用。</p>
       </details>
       <details>
         <summary>收费吗？</summary>
@@ -458,10 +457,10 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
     </div>
     <div class="sec-head rv" style="margin:44px 0 16px">
       <h2 style="font-size:22px">规划中的方向</h2>
-      <p class="sec-sub" style="font-size:14px">以下方向正在计划中，尚未实现，不承诺交付时间：</p>
+      <p class="sec-sub" style="font-size:14px">以下功能均未实现，不承诺交付时间：</p>
     </div>
     <div class="road rv">
-      <span>离线瓦片包</span><span>线 / 面对象与属性字段</span><span>拍照附件（坐标水印）</span><span>项目化组织</span><span>云端同步（公共版 + 私有化）</span><span>数据导入</span>
+      <span>离线瓦片包</span><span>线、面对象与属性字段</span><span>拍照附件（坐标水印）</span><span>按项目分组管理</span><span>云端同步（公共版 + 私有化）</span><span>数据导入</span>
     </div>
   </div>
 </section>
@@ -472,25 +471,22 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:44px 0 36p
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="none" stroke="#4B8036" stroke-width="3" stroke-dasharray="18 9"/>
-          <path d="M32 15a17 17 0 1 0 17 17h-9" fill="none" stroke="#FF7300" stroke-width="8.5" stroke-linecap="round"/>
-        </svg>
+        <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#gtrack-mark-sm"/></svg>
         Gtrack · 外业采集
       </div>
       <div class="foot-links">
         <a href="privacy.html">隐私政策</a>
         <a href="terms.html">用户协议</a>
       </div>
-      <div style="font-family:var(--mono);font-size:12px">迷宫再绕，出口是直的。</div>
+      <div style="font-family:var(--mono);font-size:12px">v0.7.11 · 预览版</div>
     </div>
     <div class="disclaimer">
       <p>· Gtrack 是个人外业记录辅助工具。Gtrack 及其开发者不具备测绘资质，软件不面向《中华人民共和国测绘法》意义上的测绘活动提供；应用生成的点位、轨迹与截图<b style="color:var(--ink-soft)">不属于测绘成果</b>，不能作为导航、界址、权属或任何法律用途的依据。正式测绘活动请委托具备资质的单位并使用具有法律效力的地图数据。</p>
-      <p>· 第三方底图、注记与搜索服务由各自服务商提供，使用须遵守相应服务条款与适用法律法规；因使用第三方地图服务产生的可用性、准确性或合规问题，由对应服务商条款约束。</p>
+      <p>· 第三方底图、注记与搜索服务由各自服务商提供，使用须遵守相应服务条款与适用法律法规；因使用第三方地图服务产生的可用性、准确性或合规问题，按对应服务商的服务条款处理。</p>
       <p>· 定位精度受设备与环境影响，应用展示的精度值来自系统定位服务，不构成任何精度承诺。</p>
       <p>· 底图与数据署名：深色矢量 © OpenStreetMap contributors · OpenFreeMap；山体阴影 © Open Elevation / Mapzen；各影像源版权归其提供方，使用以对应服务商条款为准。</p>
     </div>
-    <p class="copy">© 2026 Pomootech · Gtrack · 迷宫再绕，出口是直的。</p>
+    <p class="copy">© 2026 Pomootech · Gtrack</p>
   </div>
 </footer>
 
